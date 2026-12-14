@@ -50,8 +50,12 @@ state's total. Service lives are sourced per catalogue candidate or measure; a
 missing life leaves the total incomplete. Work removed by a later step is not
 replaced, and existing baseline components are not replaced because their
 remaining lives are unknown. Carbon payback compares the initial renovation
-carbon with energy savings; it does not include B4. Missing removal or
-energy factors are not invented.
+carbon with energy savings and does not include B4 by default. With
+`payback_with_replacements=True`, each replacement is carbon spent at its year,
+and payback is the time from which cumulative savings stay at or above the
+renovation carbon plus every replacement so far; it is None when the savings
+have not caught up by the end of the period. Missing removal or energy factors
+are not invented.
 
 On the cost side, each surviving measure's last purchase keeps a residual value
 at the end of the period: price × remaining life ÷ service life, discounted from

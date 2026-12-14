@@ -225,8 +225,24 @@ valued straight-line and discounted from the period's end (EN 15459). A measure
 with a 50-year life over a 40-year period keeps 20 % of its price; over 60 years
 it is bought again at year 50 and keeps 80 % of that purchase. `global_cost`
 subtracts `residual_value`, so long-lived measures are no longer charged for
-life they have not used. Existing baseline components are not replaced. Replacements need an `epsm_core` that records which
-measure installed each material.
+life they have not used. Existing baseline components are not replaced.
+Replacements need an `epsm_core` that records which measure installed each
+material.
+
+Carbon payback counts the initial renovation carbon only, unless you also set
+`payback_with_replacements=True`. Each replacement is then carbon spent in its
+year, and `carbon_payback_years` is the time from which the energy savings have
+covered the renovation and every replacement so far. It is `None` when they
+have not by the end of the period. Use it to report carbon payback on the same
+basis as `global_cost`.
+
+To keep LCA and LCC on the same period and replacements, build the cost
+settings from the assessment settings and check them:
+
+```python
+cost = CostSettings.from_catalogue(catalogue, **settings.cost_basis())
+assert cost.check_basis(settings) == []
+```
 
 ## Coverage and sensitivity
 

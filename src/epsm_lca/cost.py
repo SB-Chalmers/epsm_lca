@@ -134,6 +134,39 @@ class CostSettings:
                 )
         object.__setattr__(self, "estimates", MappingProxyType(estimates))
 
+    def check_basis(self, assessment):
+        """List where these settings count a different basis than an LCA.
+
+        Compares the period, whether replacements are counted and the service
+        lives with an ``AssessmentSettings``. An empty list means LCA and LCC
+        are on the same basis; ``AssessmentSettings.cost_basis()`` gives
+        matching values.
+
+        Examples
+        --------
+        >>> from epsm_lca import AssessmentSettings
+        >>> lca = AssessmentSettings(30, include_energy=False)
+        >>> CostSettings({}, **lca.cost_basis()).check_basis(lca)
+        []
+        >>> CostSettings({}, period_years=50).check_basis(lca)
+        ['period_years: LCC 50, LCA 30.0']
+        """
+        differences = []
+        for name, value in assessment.cost_basis().items():
+            mine = getattr(self, name)
+            if name == "service_lives":
+                mine = dict(mine)
+                if self.include_replacements or assessment.include_replacements:
+                    ids = sorted(set(mine) ^ set(value)) + sorted(
+                        k
+                        for k in set(mine) & set(value)
+                        if mine[k].years != value[k].years
+                    )
+                    differences += [f"service life of {k} differs" for k in ids]
+            elif mine != value:
+                differences.append(f"{name}: LCC {mine}, LCA {value}")
+        return differences
+
     @classmethod
     def from_catalogue(cls, renovations, *, currency="SEK", **choices):
         """Collect the estimates and service lives of a loaded RenovationCatalogue."""

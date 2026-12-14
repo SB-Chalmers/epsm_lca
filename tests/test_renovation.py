@@ -540,6 +540,45 @@ def test_replacements_repeat_installation_and_removal_within_the_period(case):
 
 
 @needs_installing_measures
+def test_carbon_payback_can_count_replacements_in_their_year(case):
+    from epsm_lca import ServiceLife
+
+    _, _, _, one, _, settings, energy = case
+    energy = {step: energy[step] for step in (0, 1)}
+    lives = {"windows": ServiceLife(2.5, "Teaching assumption")}
+    counted = replace(settings, include_replacements=True, service_lives=lives)
+    report = assess_renovation(one, counted, energy=energy)
+    assert report.complete
+    windows = report.table()[1]
+    # Initial carbon only: 220 kg repaid by 100 kg a year.
+    assert windows["carbon_payback_years"] == pytest.approx(2.2)
+    with_b4 = assess_renovation(
+        one, replace(counted, payback_with_replacements=True), energy=energy
+    )
+    row = with_b4.table()[1]
+    # 220 kg again every 2.5 years against 250 kg saved: the balance stays
+    # repaid from 17.6 years (after the year-17.5 replacement).
+    assert row["carbon_payback_years"] == pytest.approx(17.6)
+    assert with_b4.summary()["final_carbon_payback_years"] is not None
+    assert RenovationResult.from_dict(with_b4.to_dict()) == with_b4
+    never = replace(
+        counted,
+        payback_with_replacements=True,
+        service_lives={"windows": ServiceLife(2, "Teaching assumption")},
+    )
+    assert (
+        assess_renovation(one, never, energy=energy).table()[1]["carbon_payback_years"]
+        is None
+    )
+
+
+def test_payback_with_replacements_needs_replacements_counted(case):
+    settings = case[5]
+    with pytest.raises(ValueError, match="needs include_replacements"):
+        replace(settings, payback_with_replacements=True)
+
+
+@needs_installing_measures
 def test_replacements_need_service_lives_and_skip_removed_work(case):
     from epsm_lca import ServiceLife
 
