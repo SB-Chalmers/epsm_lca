@@ -46,7 +46,8 @@ python -m sphinx -b html -W --keep-going docs build/docs
 - Passing checks show that the software runs and keeps its evidence for the
   named combination. They do not establish accuracy against measured buildings.
 - The climate scope is the declared renovation work and the supplied energy.
-  Future replacements and final demolition are not inferred.
+  Replacements are counted only for work with a sourced service life, and
+  final demolition is not assessed.
 - The worked examples use Boverket material values. Their carrier climate
   factors and window removal factors are labelled assumptions.
 - The [engine comparison](engine-comparison.md) is a dated record for older

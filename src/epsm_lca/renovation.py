@@ -13,9 +13,16 @@ from epsm_core import Building
 from epsm_lca._logging import context_logger
 from epsm_lca._logging import operation as logged_operation
 
+from ._pathway import stage_schedule
 from ._validation import finite_sum
 from ._version import __version__
-from .assessment import energy_impact, flow_rows, material_impact, quantity_record
+from .assessment import (
+    energy_impact,
+    flow_rows,
+    material_impact,
+    pathway_energy_impact,
+    quantity_record,
+)
 from .energy import AnnualEnergy
 from .renovation_result import RenovationResult, StageResult
 from .replacement import replacement_impact
@@ -62,10 +69,22 @@ def assess_renovation(
 
     Notes
     -----
-    Original construction is excluded by default. Every state uses the same
-    period; energy from different steps is never added together. No inputs are
-    changed, no catalogue is loaded and no simulation is started. An unrecorded
-    physical edit keeps affected material totals incomplete.
+    Original construction is excluded by default. Every row uses the same
+    period. Without step years, each row is one state held for the whole
+    period, and energy from different steps is never added together.
+
+    With step years (Core's ``renovate(..., year=)`` or
+    ``settings.stage_years``), row ``n`` is the pathway in which steps 1 to
+    ``n`` are done in their years and nothing after. A step in year ``Y`` is
+    done at the start of ``Y``. Its B6 counts the baseline's energy until the
+    first step and each state's energy from its step year, so every state in
+    use needs supplied energy. Step carbon is spent in its year and is not
+    discounted. Replacements are counted from each installation year, and only
+    while the work is still in the building.
+
+    No inputs are changed, no catalogue is loaded and no simulation is
+    started. An unrecorded physical edit keeps affected material totals
+    incomplete.
 
     Examples
     --------
@@ -128,6 +147,7 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             )
     snapshot = building.snapshot()
     stages = tuple(building.stages)
+    schedule = stage_schedule(stages, settings)
     states = [stages[0].before] if stages else [snapshot]
     # A declared nonmaterial authoring revision is the reached state used before
     # the next intervention. Material-affecting revisions remain explicit gaps.
@@ -184,9 +204,21 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             if cumulative is None or material is None
             else finite_sum((cumulative, material))
         )
-        operating, energy_gaps, energy_records = energy_impact(supplied, settings)
+        if schedule.simple(step):
+            operating, energy_gaps, energy_records = energy_impact(supplied, settings)
+            energy_records = tuple(
+                dict(r, source_energy=supplied.source) for r in energy_records
+            )
+        else:
+            operating, energy_gaps, energy_records = pathway_energy_impact(
+                schedule.spans(step), energy, settings, schedule
+            )
+        if schedule.year(step) is not None:
+            material_records = tuple(
+                dict(r, calendar_year=schedule.year(step)) for r in material_records
+            )
         replacement, replacement_gaps, replacement_records = (
-            replacement_impact(stages[:step], settings, step=step)
+            replacement_impact(stages[:step], settings, step=step, schedule=schedule)
             if settings.include_replacements
             else (None, (), ())
         )
@@ -216,10 +248,7 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
         records = (
             *material_records,
             *replacement_records,
-            *(
-                dict(r, step=step, stage_id=stage_id, source_energy=supplied.source)
-                for r in energy_records
-            ),
+            *(dict(r, step=step, stage_id=stage_id) for r in energy_records),
         )
         result = StageResult(
             step=step,
@@ -239,6 +268,8 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             added_quantities=tuple(quantity_record(r) for r in installed),
             removed_quantities=tuple(quantity_record(r) for r in removed),
             include_energy=settings.include_energy,
+            year=schedule.year(step),
+            offset_years=schedule.offsets[step],
         )
         results.append(result)
         if emit:

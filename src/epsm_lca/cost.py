@@ -20,13 +20,20 @@ from types import MappingProxyType
 from epsm_core import Building
 from epsm_data import MEASURE_TYPES, CostEstimate
 
-from ._timeline import discounted_payback, present_value, repay, years
+from ._pathway import calendar_year, calendar_years, stage_schedule
+from ._timeline import (
+    discounted_payback,
+    present_value,
+    repay,
+    repay_with_events,
+    years,
+)
 from ._validation import finite_sum
 from .assessment import annual_factor_product, period_factor_product
 from .energy import AnnualEnergy
 from .indicators import payback_years
 from .profiles import FactorProfile, FactorTrajectory
-from .replacement import ServiceLife, life_for, surviving_installations
+from .replacement import ServiceLife, installations, life_for
 
 CATEGORIES = ("material", "labour", "subcontractor", "overhead")
 
@@ -54,6 +61,13 @@ class CostSettings:
     ``(1 + price_escalation)**t / (1 + discount_rate)**t``. Both are 0 by default,
     which keeps present values equal to the undiscounted period totals.
 
+    ``start_year`` is the calendar year of year 1 and ``stage_years`` the
+    calendar year of each renovation step, as in ``AssessmentSettings``; Core's
+    step years are used when ``stage_years`` is empty. A step in year ``Y`` is
+    paid at the start of ``Y`` and discounted from then. Operating cost uses the
+    baseline's energy until the first step and each state's energy from its
+    step year, and replacements are counted from each installation year.
+
     Examples
     --------
     >>> settings = CostSettings({}, currency="SEK")
@@ -75,8 +89,14 @@ class CostSettings:
     price_escalation: float = 0.0
     include_replacements: bool = False
     service_lives: Mapping[str, ServiceLife] = field(default_factory=dict)
+    start_year: int | None = None
+    stage_years: tuple[int, ...] = ()
 
     def __post_init__(self):
+        calendar_year(self.start_year, "start_year")
+        object.__setattr__(
+            self, "stage_years", calendar_years(self.stage_years, "stage_years")
+        )
         if not isinstance(self.include_replacements, bool):
             raise ValueError("include_replacements must be True or False")
         if any(not isinstance(v, ServiceLife) for v in self.service_lives.values()):
@@ -137,8 +157,9 @@ class CostSettings:
     def check_basis(self, assessment):
         """List where these settings count a different basis than an LCA.
 
-        Compares the period, whether replacements are counted and the service
-        lives with an ``AssessmentSettings``. An empty list means LCA and LCC
+        Compares the period, its start year, the step years, whether
+        replacements are counted and the service lives with an
+        ``AssessmentSettings``. An empty list means LCA and LCC
         are on the same basis; ``AssessmentSettings.cost_basis()`` gives
         matching values.
 
@@ -157,7 +178,9 @@ class CostSettings:
             if name == "service_lives":
                 mine = dict(mine)
                 if self.include_replacements or assessment.include_replacements:
-                    ids = sorted(set(mine) ^ set(value)) + sorted(
+                    # A life only LCC knows is harmless: the LCA reports the
+                    # measure as incomplete if it is on the building.
+                    ids = sorted(set(value) - set(mine)) + sorted(
                         k
                         for k in set(mine) & set(value)
                         if mine[k].years != value[k].years
@@ -188,7 +211,14 @@ class CostSettings:
 
 @dataclass(frozen=True)
 class OperatingCost:
-    """Delivered-energy cost of one building state (0 = baseline, n = after stage n)."""
+    """Delivered-energy cost of one row (0 = baseline, n = after stage n).
+
+    ``annual`` and ``annual_by_carrier`` are the yearly cost of the state
+    itself. Without stage years ``period`` holds that state for the whole
+    period. On a dated pathway ``period``, ``present_value`` and ``yearly``
+    follow the states in use each year: the baseline until the first stage and
+    each state from its stage year.
+    """
 
     step: int
     state_id: str
@@ -223,7 +253,12 @@ class OperatingCost:
 
 @dataclass(frozen=True)
 class StageCost:
-    """Cost of one renovation stage, with every priced line and every gap."""
+    """Cost of one renovation stage, with every priced line and every gap.
+
+    ``year`` is the calendar year of the stage when known and ``offset_years``
+    the years from the start of the period to it. ``present_value`` is the
+    total discounted from the stage's year to the start of the period.
+    """
 
     step: int
     stage_id: str
@@ -237,6 +272,13 @@ class StageCost:
     total: float | None
     price_years: tuple[int, ...]
     requirements: tuple[str, ...] = ()
+    year: int | None = None
+    offset_years: float = 0.0
+    present_value: float | None = None
+
+    def __post_init__(self):
+        if self.present_value is None and not self.offset_years:
+            object.__setattr__(self, "present_value", self.total)
 
     @property
     def status(self):
@@ -249,7 +291,10 @@ class StageCost:
             "measure_ids": list(self.measure_ids),
             "currency": self.currency,
             "status": self.status,
+            "year": self.year,
+            "offset_years": self.offset_years,
             "total": self.total,
+            "present_value": self.present_value,
             "priced_subtotal": self.priced_subtotal,
             "by_category": dict(self.by_category),
             "by_measure": dict(self.by_measure),
@@ -332,20 +377,50 @@ class RenovationCostResult:
         totals = [s.total for s in self.stages if s.step <= step]
         return None if None in totals else finite_sum(totals) or 0.0
 
+    def investment_present_value(self, step):
+        """Stage costs through ``step``, each discounted from its own year."""
+        values = [s.present_value for s in self.stages if s.step <= step]
+        return None if None in values else finite_sum(values) or 0.0
+
+    def _repay(self, step, growth, rate):
+        """Payback from yearly savings, with later stages as outlays in their year.
+
+        Returns ``(found, years)``; ``found`` is False when the savings are not
+        followed year by year and the caller should use the annual saving.
+        """
+        yearly = self._yearly_savings(step, growth)
+        if yearly is None:
+            return False, None
+        stages = [s for s in self.stages if s.step <= step]
+        if any(s.total is None for s in stages):
+            return True, None
+        if not any(s.offset_years for s in stages):
+            return True, repay(self.investment_so_far(step), yearly)
+        first, later = 0.0, {}
+        for s in stages:
+            value = s.total / (1 + rate) ** s.offset_years
+            if s.offset_years:
+                later[s.offset_years] = later.get(s.offset_years, 0.0) + value
+            else:
+                first += value
+        return True, repay_with_events(first, yearly, later)
+
     def simple_payback_years(self, step):
         """Undiscounted years until operating savings repay stages 1..``step``.
 
         The saving is the baseline's annual operating cost minus this state's.
-        None when either cost is unknown or the state does not save money.
+        None when either cost is unknown or the state does not save money. On a
+        dated pathway the years are counted from the start of the period, each
+        stage is paid in its year, and the savings must repay within the period.
 
         Examples
         --------
         >>> RenovationCostResult((), "SEK").simple_payback_years(1) is None
         True
         """
-        yearly = self._yearly_savings(step, 0.0)
-        if yearly is not None:
-            return repay(self.investment_so_far(step), yearly)
+        found, payback = self._repay(step, 1.0, 0.0)
+        if found:
+            return payback
         return payback_years(self.investment_so_far(step), self.annual_saving(step))
 
     def annual_saving(self, step):
@@ -355,8 +430,11 @@ class RenovationCostResult:
             return None
         return annual[0] - annual[step]
 
-    def _yearly_savings(self, step, rate):
-        """Discounted yearly savings when a price trajectory was used, else None."""
+    def _yearly_savings(self, step, growth):
+        """Yearly savings when costs differ by year, else None.
+
+        ``growth`` is the yearly factor ``(1 + escalation) / (1 + rate)``.
+        """
         states = {o.step: o for o in self.operating}
         base, state = states.get(0), states.get(step)
         if (
@@ -373,14 +451,15 @@ class RenovationCostResult:
             return o.yearly or [o.annual * share for _, share in shares]
 
         return [
-            (b - a) / (1 + rate) ** year
+            (b - a) * growth**year
             for (year, _), b, a in zip(shares, series(base), series(state))
         ]
 
     def global_cost(self, step):
-        """Stage costs through ``step`` plus this state's operating present value.
+        """Stage costs through ``step`` plus this row's operating present value.
 
-        Step 0 is the baseline's operating present value alone. Counted
+        Step 0 is the baseline's operating present value alone. Each stage is
+        discounted from its own year. Counted
         replacements add their present value and subtract the residual value
         of the work still in use at the end of the period. None when an
         investment, the state's operating cost or its replacements are
@@ -391,7 +470,7 @@ class RenovationCostResult:
         >>> RenovationCostResult((), "SEK").global_cost(0) is None
         True
         """
-        investment = 0.0 if step == 0 else self.investment_so_far(step)
+        investment = 0.0 if step == 0 else self.investment_present_value(step)
         running = {o.step: o.present_value for o in self.operating}.get(step)
         if investment is None or running is None:
             return None
@@ -409,12 +488,17 @@ class RenovationCostResult:
     def discounted_payback_years(self, step):
         """Years until discounted operating savings repay stages 1..``step``.
 
-        With price trajectories, savings are followed year by year and must
-        repay within the period.
+        With price trajectories or dated stages, savings are followed year by
+        year and must repay within the period; a later stage is an outlay in
+        its year, discounted like the savings.
         """
-        yearly = self._yearly_savings(step, self.discount_rate)
-        if yearly is not None:
-            return repay(self.investment_so_far(step), yearly)
+        found, payback = self._repay(
+            step,
+            (1 + self.price_escalation) / (1 + self.discount_rate),
+            self.discount_rate,
+        )
+        if found:
+            return payback
         return discounted_payback(
             self.investment_so_far(step),
             self.annual_saving(step),
@@ -436,6 +520,10 @@ class RenovationCostResult:
             },
             "discount_rate": self.discount_rate,
             "price_escalation": self.price_escalation,
+            "stage_year_by_step": {s.step: s.year for s in self.stages},
+            "investment_present_value_by_step": {
+                s.step: self.investment_present_value(s.step) for s in self.stages
+            },
             "global_cost_by_step": {
                 o.step: self.global_cost(o.step) for o in self.operating
             },
@@ -458,29 +546,41 @@ class RenovationCostResult:
         }
 
 
-def replacement_cost(building, settings, stage_costs):
-    """Replacement purchases of every state's surviving priced measures.
+def replacement_cost(building, settings, stage_costs, schedule=None):
+    """Replacement purchases of every row's priced measures while they are in use.
 
-    Each surviving measure also gets a residual line: the share of its last
-    purchase (the original at year 0 or the last replacement) whose life runs
+    A measure is bought again each time its service life ends, counted from
+    its stage's year, until the period ends or a later stage removes its work.
+    Each measure still in use at the end also gets a residual line: the share
+    of its last purchase (the original or the last replacement) whose life runs
     past the period, discounted from the period's end. Work whose life ends
     exactly with the period leaves nothing.
     """
     stages = tuple(building.stages)
+    if schedule is None:
+        schedule = stage_schedule(stages, settings)
     period = settings.period_years or 0
     results = []
     for step in range(len(stages) + 1):
         lines, residual, missing = [], [], []
         if settings.period_years is None:
             missing.append("period_years is needed to count replacements")
-        surviving = surviving_installations(stages[:step])
+        removed_in = {
+            row.occurrence_id: removed
+            for row, _, _, removed in installations(stages[:step])
+        }
         for stage, cost in zip(stages[:step], stage_costs):
             recorded = dict(getattr(stage, "installed_by", ()) or ())
             candidates = {q.measure_id: q.candidate_id for q in stage.quantities}
+            installed = schedule.offsets[cost.step]
             for measure_id, amount in cost.by_measure.items():
-                own = {k for k, m in recorded.items() if m == measure_id}
-                if own and not own & surviving.keys():
-                    continue  # a later stage removed this work
+                own = [
+                    removed_in.get(k) for k, m in recorded.items() if m == measure_id
+                ]
+                gone = bool(own) and None not in own
+                until = max(schedule.offsets[r] for r in own) if gone else period
+                if until <= installed:
+                    continue  # a later stage removed this work in the same year
                 life = life_for(
                     settings.service_lives, measure_id, candidates.get(measure_id)
                 )
@@ -492,13 +592,14 @@ def replacement_cost(building, settings, stage_costs):
                         f"{measure_id}: stage {cost.step} cost is incomplete; "
                         "its replacement cost is unknown"
                     )
-                replaced = life.replacement_years(period)
+                replaced = life.replacement_years(period, installed, until)
                 for year in replaced:
                     lines.append(
                         {
                             "measure_id": measure_id,
                             "stage": cost.step,
                             "year": year,
+                            "calendar_year": schedule.calendar(year),
                             "cost": amount,
                             "present_value": amount
                             / (1 + settings.discount_rate) ** year,
@@ -506,7 +607,9 @@ def replacement_cost(building, settings, stage_costs):
                             "service_life_source": life.source,
                         }
                     )
-                last = replaced[-1] if replaced else 0.0
+                if gone:
+                    continue  # removed work has no value left at the end
+                last = replaced[-1] if replaced else installed
                 remaining = max(last + life.years - period, 0.0)
                 left = amount * remaining / life.years
                 residual.append(
@@ -558,16 +661,22 @@ def _priced(price, annual_kwh, hourly_kwh, settings):
     return (None if total is None else total / settings.period_years), yearly, basis
 
 
-def operating_cost(building, settings, energy):
-    """Price supplied delivered energy for every state that has it."""
+def operating_cost(building, settings, energy, schedule=None):
+    """Price supplied delivered energy for every state that has it.
+
+    On a dated pathway each row follows the states in use year by year, so the
+    states before it need energy too.
+    """
     stages = tuple(building.stages)
+    if schedule is None:
+        schedule = stage_schedule(stages, settings)
     snapshot = building.snapshot()
     states = [stages[0].before if stages else snapshot]
     states.extend(
         stages[i + 1].before if i + 1 < len(stages) else snapshot
         for i in range(len(stages))
     )
-    results = []
+    results, priced = [], {}
     for step, supplied in sorted(energy.items()):
         if (
             isinstance(step, bool)
@@ -651,22 +760,63 @@ def operating_cost(building, settings, energy):
             c in by_carrier for c in supplied.delivered_by_carrier
         )
         annual = finite_sum(by_carrier.values()) if complete else None
-        period = (
-            annual * settings.period_years
-            if annual is not None and settings.period_years is not None
-            else None
-        )
+        shares = [share for _, share in years(settings.period_years or 0)]
         yearly = None
-        if yearly_by_carrier and period is not None:
-            shares = list(years(settings.period_years))
+        if annual is not None and yearly_by_carrier:
             yearly = tuple(
                 math.fsum(
                     yearly_by_carrier[c][i] if c in yearly_by_carrier else a * share
                     for c, a in by_carrier.items()
                 )
-                for i, (_, share) in enumerate(shares)
+                for i, share in enumerate(shares)
             )
+        priced[step] = (supplied, by_carrier, annual, yearly, lines, requirements)
+    growth = (1 + settings.price_escalation) / (1 + settings.discount_rate)
+    for step, (supplied, by_carrier, annual, yearly, lines, requirements) in sorted(
+        priced.items()
+    ):
+        requirements = list(requirements)
+        period = present = None
+        if settings.period_years is not None and schedule.simple(step):
+            if annual is not None and yearly is None:
+                period = annual * settings.period_years
+                present = present_value(
+                    annual,
+                    settings.period_years,
+                    rate=settings.discount_rate,
+                    escalation=settings.price_escalation,
+                )
+        elif settings.period_years is not None:
+            shares = [share for _, share in years(settings.period_years)]
+            total = [0.0] * len(shares)
+            for state, begin, end in schedule.spans(step):
+                if state not in priced:
+                    name = "the baseline" if state == 0 else f"step {state}"
+                    requirements.append(
+                        f"Energy for {name} is required: it is in use for "
+                        f"{end - begin:g} years of the period"
+                    )
+                    continue
+                _, _, state_annual, state_yearly, _, state_gaps = priced[state]
+                if state != step:
+                    requirements.extend(state_gaps)
+                if state_annual is None:
+                    continue
+                for i, share in enumerate(shares):
+                    used = max(
+                        0.0, min(i + 1, end, settings.period_years) - max(i, begin)
+                    )
+                    if used:
+                        value = (
+                            state_yearly[i] / share if state_yearly else state_annual
+                        )
+                        total[i] += value * used
+            yearly = None if requirements else tuple(total)
+            if requirements:
+                annual = None
+        if yearly is not None:
             period = math.fsum(yearly)
+            present = math.fsum(v * growth**year for year, v in enumerate(yearly, 1))
         results.append(
             OperatingCost(
                 step,
@@ -677,19 +827,7 @@ def operating_cost(building, settings, energy):
                 period,
                 tuple(lines),
                 tuple(dict.fromkeys(requirements)),
-                None
-                if period is None
-                else present_value(
-                    annual,
-                    settings.period_years,
-                    rate=settings.discount_rate,
-                    escalation=settings.price_escalation,
-                )
-                if yearly is None
-                else math.fsum(
-                    v / (1 + settings.discount_rate) ** year
-                    for (year, _), v in zip(years(settings.period_years), yearly)
-                ),
+                present,
                 yearly,
             )
         )
@@ -733,6 +871,7 @@ def assess_renovation_cost(
         raise ValueError("building must be an epsm_core Building")
     if not isinstance(settings, CostSettings):
         raise ValueError("settings must be CostSettings")
+    schedule = stage_schedule(building.stages, settings)
     stages = []
     for step, stage in enumerate(building.stages, 1):
         lines, requirements, years = [], [], set()
@@ -823,6 +962,11 @@ def assess_renovation_cost(
                 None if requirements else subtotal,
                 tuple(sorted(years)),
                 requirements,
+                schedule.year(step),
+                schedule.offsets[step],
+                None
+                if requirements
+                else subtotal / (1 + settings.discount_rate) ** schedule.offsets[step],
             )
         )
     from ._version import __version__
@@ -831,11 +975,11 @@ def assess_renovation_cost(
         tuple(stages),
         settings.currency,
         {"epsm_lca": __version__, "method": "catalogue-unit-rates/1"},
-        operating_cost(building, settings, energy or {}),
+        operating_cost(building, settings, energy or {}, schedule),
         settings.discount_rate,
         settings.price_escalation,
         settings.period_years,
-        replacement_cost(building, settings, stages)
+        replacement_cost(building, settings, stages, schedule)
         if settings.include_replacements
         else (),
     )

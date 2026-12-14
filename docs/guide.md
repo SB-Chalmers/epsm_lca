@@ -14,8 +14,9 @@ expressed as an equivalent mass of carbon dioxide.
 
 **Version:** 0.5.0. Python 3.11 or newer. This is a climate assessment
 of declared work and supplied energy, not a claim of complete building
-certification. Future replacements, final demolition and dated operating periods
-are not inferred.
+certification. Replacements within the period are counted when you ask for them,
+and renovation steps can be given calendar years. Final demolition is not
+assessed.
 
 ## Install and start
 
@@ -243,6 +244,53 @@ settings from the assessment settings and check them:
 cost = CostSettings.from_catalogue(catalogue, **settings.cost_basis())
 assert cost.check_basis(settings) == []
 ```
+
+## Staged packages: steps in calendar years
+
+A staged package does its steps in different years, for example the envelope
+in 2027 and a heat pump in 2035. Give each step its year in Core, and tell the
+assessment when the period starts:
+
+```python
+staged = building.renovate(envelope, year=2027).renovate(heat_pump, year=2035)
+settings = AssessmentSettings.from_building(
+    staged, period_years=50, start_year=2027, catalogue=catalogue
+)
+report = assess_renovation(staged, settings, energy={0: before, 1: first, 2: second})
+```
+
+`start_year=2027` with `period_years=50` is the period 2027–2076. Without a
+`start_year` the period starts in the first step's year. To try another timing
+without building or simulating again, set `stage_years=(2027, 2040)` in the
+settings; it overrides the years recorded by Core. An `epsm_core` without step
+years needs `stage_years`.
+
+A step in year Y is done at the start of Y. Row n of the report is then the
+pathway in which steps 1 to n are done in their years and nothing after:
+
+- **Materials**: each step's carbon is spent in its year. Carbon is not
+  discounted. Contributions carry the `calendar_year`.
+- **Energy (B6)**: the baseline's energy counts until the first step, and each
+  state's energy from its step year until the next step. Every state in use
+  needs its own energy; a missing one leaves the row incomplete. A
+  `FactorTrajectory` is read by calendar year, so a state reached in 2035
+  meets the 2035 factor.
+- **Replacements (B4)**: counted from each installation year, and only while
+  the work is in the building. Windows fitted in 2035 with a 20-year life are
+  replaced in 2055 and 2075; if a later step removes them in 2050 they are not
+  replaced.
+- **Payback**: counted from the start of the period. Later steps are carbon
+  spent in their year, and the savings follow the states in use.
+
+Costs follow the same schedule. `StageCost.present_value` discounts each stage
+from its year, `global_cost` adds those present values, operating cost follows
+the states in use year by year, and replacement purchases and residual values
+are counted from each installation year. Pass the same years to both sides
+with `cost_basis()` as shown above; `check_basis` reports a different start
+year or different step years.
+
+Steps without years all happen at the start of the period. Each row is then
+one state held for the whole period, as before.
 
 ## Coverage and sensitivity
 

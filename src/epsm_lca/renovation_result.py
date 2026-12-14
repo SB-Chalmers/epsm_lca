@@ -10,6 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from ._pathway import calendar_year
 from ._timeline import repay, repay_with_events, years
 from ._validation import finite_sum, number, optional_number, same_total
 from .assessment import quantity_record
@@ -55,13 +56,19 @@ class StageResult:
     ----------
     step : int
         Zero is baseline; renovation steps start at one.
+    year, offset_years : int or None, float
+        Calendar year in which the step is done, when known, and the years
+        between the start of the period and that moment. With an offset, the
+        row is the pathway through this step, not one state held throughout.
     material_kgco2e, material_so_far_kgco2e : float or None
         Impact of this step and accumulated material impact through this step.
     replacement_kgco2e : float or None
         B4 replacement of this state's renovation work over the period; None
         when replacements are not counted or cannot be completed.
     energy_kgco2e, total_kgco2e, savings_kgco2e : float or None
-        This state's energy impact, combined total and baseline minus total.
+        Energy impact over the period, combined total and baseline minus
+        total. On a dated pathway the energy impact adds each state's energy
+        for the years it is in use.
     added_quantities, removed_quantities : tuple of dict
         Independent occurrence records with known kg, m3, m2 and counts.
     requirements : tuple of str
@@ -109,8 +116,15 @@ class StageResult:
         include_energy=True,
         diagnostic_codes=None,
         replacement_kgco2e=None,
+        year=None,
+        offset_years=0.0,
     ):
         from epsm_core import BuildingSnapshot
+
+        calendar_year(year, "Step year")
+        offset = number(offset_years, "step offset", nonnegative=True)
+        if step == 0 and (year is not None or offset):
+            raise ValueError("The baseline has no step year")
 
         if isinstance(step, bool) or not isinstance(step, int) or step < 0:
             raise ValueError("Step must be zero or a positive integer")
@@ -175,6 +189,8 @@ class StageResult:
             contributions=records,
             include_energy=include_energy,
             diagnostic_codes=codes,
+            year=year,
+            offset_years=offset,
         )
         object.__setattr__(
             self, "_json", json.dumps(data, sort_keys=True, allow_nan=False)
@@ -185,6 +201,8 @@ class StageResult:
                 "step",
                 "stage_id",
                 "state_id",
+                "year",
+                "offset_years",
                 "material_kgco2e",
                 "material_so_far_kgco2e",
                 "energy_kgco2e",
@@ -287,6 +305,10 @@ def indicators(row, report):
     year; payback is then the time from which the savings have covered the
     renovation and every replacement so far, and None when they have not by the
     end of the period.
+
+    On a dated pathway the payback is counted from the start of the period:
+    each step's carbon is spent in its year, the savings follow the states in
+    use, and the annual saving is the average over the period.
     """
     baseline, settings = report["baseline"], report["settings"]
     period, area = settings["period_years"], settings["reference_area_m2"]
@@ -303,30 +325,41 @@ def indicators(row, report):
         or baseline["energy_kgco2e"] is None
         else (baseline["energy_kgco2e"] - row["energy_kgco2e"]) / period
     )
+    steps = [s for s in report["stages"] if s["step"] <= row["step"]]
+    dated = any(s.get("offset_years") for s in steps)
+    with_b4 = bool(settings.get("payback_with_replacements"))
     payback = payback_years(renovation, saving)
+    before = after = None
     if saving is not None:
         before, after = yearly_energy(baseline, period), yearly_energy(row, period)
-        if before is not None or after is not None:
+        if before is not None or after is not None or with_b4:
             flat = [share / period for _, share in years(period)]
             before = before or [baseline["energy_kgco2e"] * s for s in flat]
             after = after or [row["energy_kgco2e"] * s for s in flat]
             payback = repay(renovation, [b - a for b, a in zip(before, after)])
-    if settings.get("payback_with_replacements"):
+    if dated or with_b4:
         payback = None
-        if saving is not None and row["replacement_kgco2e"] is not None:
-            flat = [share / period for _, share in years(period)]
-            before = yearly_energy(baseline, period) or [
-                baseline["energy_kgco2e"] * s for s in flat
-            ]
-            after = yearly_energy(row, period) or [
-                row["energy_kgco2e"] * s for s in flat
-            ]
-            outlays = {}
-            for c in row["contributions"]:
-                if c.get("module") == "B4" and c.get("gwp_kgco2e") is not None:
-                    outlays[c["year"]] = outlays.get(c["year"], 0.0) + c["gwp_kgco2e"]
+        known = renovation is not None and before is not None
+        if with_b4 and row["replacement_kgco2e"] is None:
+            known = False
+        if known:
+            first, outlays = renovation, {}
+            if dated:
+                first = 0.0
+                for s in steps:
+                    at = s.get("offset_years") or 0.0
+                    if at:
+                        outlays[at] = outlays.get(at, 0.0) + s["material_kgco2e"]
+                    else:
+                        first += s["material_kgco2e"]
+            if with_b4:
+                for c in row["contributions"]:
+                    if c.get("module") == "B4" and c.get("gwp_kgco2e") is not None:
+                        outlays[c["year"]] = (
+                            outlays.get(c["year"], 0.0) + c["gwp_kgco2e"]
+                        )
             payback = repay_with_events(
-                renovation, [b - a for b, a in zip(before, after)], outlays
+                first, [b - a for b, a in zip(before, after)], outlays
             )
     total_per_m2 = per_area(row["total_kgco2e"], area)
     return {

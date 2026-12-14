@@ -1,5 +1,16 @@
 # Unreleased
 
+Staged packages: renovation steps can have calendar years. Set `start_year` in
+`AssessmentSettings` and `CostSettings`, and give each step its year with Core's
+`renovate(..., year=)` or with `stage_years` in the settings. A row is then the
+pathway through that step. Energy (B6) and operating cost switch state in each
+step year, step cost is discounted from its year, and replacements and residual
+values are counted from each installation year, only while the work is in the
+building. Carbon and cost paybacks count later steps in their year. Step
+results gain `year` and `offset_years`, and stage costs gain `year`,
+`offset_years` and `present_value`. Steps without years behave as before.
+`cost_basis()` and `check_basis()` now cover the start year and step years. (#42)
+
 Installations counted per kW of rated capacity, such as heat pumps, keep that basis:
 quantity records and stage groups carry `capacity_kw`, and a material factor stated per
 `kW` is applied to it. A missing capacity is reported as incomplete, never zero. Needs
