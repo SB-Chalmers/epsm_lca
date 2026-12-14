@@ -28,14 +28,48 @@ from ._timeline import (
     repay_with_events,
     years,
 )
-from ._validation import finite_sum
-from .assessment import annual_factor_product, period_factor_product
+from ._validation import finite_sum, number, text
+from .assessment import annual_factor_product, flow_rows, period_factor_product
 from .energy import AnnualEnergy
+from .existing import ExistingComponents, existing_replacements
 from .indicators import payback_years
 from .profiles import FactorProfile, FactorTrajectory
 from .replacement import ServiceLife, installations, life_for
 
 CATEGORIES = ("material", "labour", "subcontractor", "overhead")
+PRICE_BASES = {
+    "m2": "area_m2",
+    "kg": "mass_kg",
+    "m3": "volume_m3",
+    "item": "count",
+    "kW": "capacity_kw",
+}
+
+
+@dataclass(frozen=True)
+class ComponentPrice:
+    """A sourced price for replacing one kind of existing component.
+
+    ``rate`` is in the settings' currency per ``unit`` of the component's own
+    quantity: ``m2``, ``kg``, ``m3``, ``item`` or ``kW``.
+
+    Examples
+    --------
+    >>> ComponentPrice(6500.0, "m2", "Teaching price").unit
+    'm2'
+    """
+
+    rate: float
+    unit: str
+    source: str
+
+    def __post_init__(self):
+        if number(self.rate, "component price", nonnegative=True) is None:
+            raise ValueError("A component price needs a rate")
+        if self.unit not in PRICE_BASES:
+            raise ValueError("Price unit must be m2, kg, m3, item or kW")
+        text(self.source, "component price source")
+        object.__setattr__(self, "rate", float(self.rate))
 
 
 @dataclass(frozen=True)
@@ -68,6 +102,11 @@ class CostSettings:
     baseline's energy until the first step and each state's energy from its
     step year, and replacements are counted from each installation year.
 
+    With ``existing`` (the same ``ExistingComponents`` as the assessment) and
+    ``include_replacements``, the building's existing components are bought
+    again when their lives end, at their ``existing_prices`` entry by component
+    kind. A kind without a price leaves the replacement cost incomplete.
+
     Examples
     --------
     >>> settings = CostSettings({}, currency="SEK")
@@ -91,8 +130,21 @@ class CostSettings:
     service_lives: Mapping[str, ServiceLife] = field(default_factory=dict)
     start_year: int | None = None
     stage_years: tuple[int, ...] = ()
+    existing: ExistingComponents | None = None
+    existing_prices: Mapping[str, ComponentPrice] = field(default_factory=dict)
 
     def __post_init__(self):
+        if self.existing is not None and not isinstance(
+            self.existing, ExistingComponents
+        ):
+            raise ValueError("existing must be ExistingComponents")
+        if any(
+            not isinstance(p, ComponentPrice) for p in self.existing_prices.values()
+        ):
+            raise ValueError("existing_prices must map kinds to ComponentPrice")
+        object.__setattr__(
+            self, "existing_prices", MappingProxyType(dict(self.existing_prices))
+        )
         calendar_year(self.start_year, "start_year")
         object.__setattr__(
             self, "stage_years", calendar_years(self.stage_years, "stage_years")
@@ -158,8 +210,8 @@ class CostSettings:
         """List where these settings count a different basis than an LCA.
 
         Compares the period, its start year, the step years, whether
-        replacements are counted and the service lives with an
-        ``AssessmentSettings``. An empty list means LCA and LCC
+        replacements are counted, the service lives and the existing
+        components with an ``AssessmentSettings``. An empty list means LCA and LCC
         are on the same basis; ``AssessmentSettings.cost_basis()`` gives
         matching values.
 
@@ -186,6 +238,10 @@ class CostSettings:
                         if mine[k].years != value[k].years
                     )
                     differences += [f"service life of {k} differs" for k in ids]
+            elif name == "existing":
+                counted = self.include_replacements or assessment.include_replacements
+                if counted and mine != value:
+                    differences.append("existing components differ")
             elif mine != value:
                 differences.append(f"{name}: LCC {mine}, LCA {value}")
         return differences
@@ -309,7 +365,8 @@ class StageCost:
 class ReplacementCost:
     """Measures of one state bought again within the period, and what is left.
 
-    ``lines`` are the purchases by year. ``residual_lines`` give each measure's
+    ``lines`` are the purchases by year; a line with ``existing`` replaces a
+    component the building already had. ``residual_lines`` give each measure's
     remaining life at the end of the period, valued as the share of its last
     purchase still unused (EN 15459 straight-line residual value), and
     ``residual_value`` is their present value.
@@ -560,11 +617,22 @@ def replacement_cost(building, settings, stage_costs, schedule=None):
     if schedule is None:
         schedule = stage_schedule(stages, settings)
     period = settings.period_years or 0
+    original = None
+    if settings.existing is not None and settings.period_years is not None:
+        baseline = stages[0].before if stages else building.snapshot()
+        try:
+            original = tuple(baseline.quantities())
+        except ValueError:
+            original = None
     results = []
     for step in range(len(stages) + 1):
         lines, residual, missing = [], [], []
         if settings.period_years is None:
             missing.append("period_years is needed to count replacements")
+        elif settings.existing is not None:
+            _existing_purchases(
+                original, stages[:step], settings, schedule, lines, residual, missing
+            )
         removed_in = {
             row.occurrence_id: removed
             for row, _, _, removed in installations(stages[:step])
@@ -642,6 +710,66 @@ def replacement_cost(building, settings, stage_costs, schedule=None):
             )
         )
     return tuple(results)
+
+
+def _existing_purchases(rows, stages, settings, schedule, lines, residual, missing):
+    """Add the purchases and residual values of replaced existing components."""
+    if rows is None:
+        missing.append("Existing components need the baseline material quantities")
+        return
+    period, rate = settings.period_years, settings.discount_rate
+    entries, gaps = existing_replacements(rows, stages, schedule, settings.existing)
+    missing.extend(gaps)
+    removed = {
+        row.occurrence_id
+        for stage in stages
+        for row in flow_rows(stage.material_flows)[1]
+    }
+    for row, kind, life, installed, due in entries:
+        if not due:
+            continue
+        price = settings.existing_prices.get(kind)
+        if price is None:
+            missing.append(f"{kind}: replacement price is missing")
+            continue
+        quantity = getattr(row, PRICE_BASES[price.unit], None)
+        if quantity is None:
+            missing.append(f"{kind}: quantity in {price.unit} is unknown")
+            continue
+        amount = quantity * price.rate
+        shared = {
+            "component": kind,
+            "occurrence_id": row.occurrence_id,
+            "existing": True,
+            "stage": 0,
+            "service_life_years": life.years,
+            "service_life_source": life.source,
+        }
+        for year in due:
+            lines.append(
+                {
+                    **shared,
+                    "year": year,
+                    "calendar_year": schedule.calendar(year),
+                    "installed_year": installed,
+                    "cost": amount,
+                    "present_value": amount / (1 + rate) ** year,
+                    "price_source": price.source,
+                }
+            )
+        if row.occurrence_id in removed:
+            continue  # removed work has no value left at the end
+        remaining = max(due[-1] + life.years - period, 0.0)
+        left = amount * remaining / life.years
+        residual.append(
+            {
+                **shared,
+                "last_purchase_year": due[-1],
+                "remaining_life_years": remaining,
+                "residual": left,
+                "present_value": left / (1 + rate) ** period,
+            }
+        )
 
 
 def _priced(price, annual_kwh, hourly_kwh, settings):

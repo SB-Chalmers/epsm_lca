@@ -14,6 +14,7 @@ from epsm_data import Catalogue, EnvironmentalFactor
 
 from ._pathway import calendar_year, calendar_years
 from ._validation import number, text
+from .existing import ExistingComponents
 from .profiles import FactorProfile, FactorTrajectory, factor_from_dict
 from .replacement import ServiceLife
 
@@ -64,6 +65,11 @@ class AssessmentSettings:
         the same basis as global cost in ``assess_renovation_cost``.
     service_lives : mapping of str to ServiceLife, optional
         Sourced service lives by catalogue candidate ID or measure ID.
+    existing : ExistingComponents, optional
+        Service lives and ages of the components the building already has.
+        With ``include_replacements``, they are then replaced within the
+        period too (B4), until a renovation step removes them. Needs
+        ``start_year``. None by default, which leaves them out.
     start_year : int, optional
         Calendar year of the first year of the period, for example 2027 for
         the period 2027--2076. Needed to place dated renovation steps; without
@@ -110,8 +116,14 @@ class AssessmentSettings:
     payback_with_replacements: bool = False
     start_year: int | None = None
     stage_years: tuple[int, ...] = ()
+    existing: ExistingComponents | None = None
 
     def __post_init__(self) -> None:
+        if self.existing is not None:
+            if not isinstance(self.existing, ExistingComponents):
+                raise ValueError("existing must be ExistingComponents")
+            if not self.include_replacements:
+                raise ValueError("existing components need include_replacements=True")
         calendar_year(self.start_year, "start_year")
         object.__setattr__(
             self, "stage_years", calendar_years(self.stage_years, "stage_years")
@@ -315,6 +327,7 @@ class AssessmentSettings:
             "service_lives": dict(self.service_lives),
             "start_year": self.start_year,
             "stage_years": self.stage_years,
+            "existing": self.existing,
         }
 
     def summary(self) -> dict:
@@ -336,6 +349,7 @@ class AssessmentSettings:
             "service_life_count": len(self.service_lives),
             "start_year": self.start_year,
             "stage_years": self.stage_years,
+            "existing_components": self.existing is not None,
         }
 
     def __repr__(self) -> str:
@@ -372,6 +386,7 @@ class AssessmentSettings:
             },
             "start_year": self.start_year,
             "stage_years": list(self.stage_years),
+            "existing": None if self.existing is None else self.existing.to_dict(),
         }
 
     @classmethod
@@ -410,6 +425,7 @@ class AssessmentSettings:
                 "service_lives",
                 "start_year",
                 "stage_years",
+                "existing",
             )
         ):
             raise ValueError("Format 1 settings have no reference area or replacements")
@@ -436,6 +452,8 @@ class AssessmentSettings:
                 key: ServiceLife(**life)
                 for key, life in data.get("service_lives", {}).items()
             }
+            if data.get("existing") is not None:
+                data["existing"] = ExistingComponents.from_dict(data["existing"])
             data["carrier_factors"] = {
                 key: factor_from_dict(factor)
                 if "kind" in factor

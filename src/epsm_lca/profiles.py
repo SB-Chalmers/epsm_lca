@@ -189,6 +189,28 @@ class FactorTrajectory:
             tuple(FactorProfile.constant(v, unit, source) for v in values), source
         )
 
+    @classmethod
+    def from_scenario(cls, trajectory, *, start_year, period_years):
+        """Take a carrier scenario from ``epsm_data.lifecycle`` for one period.
+
+        Parameters
+        ----------
+        trajectory : epsm_data.lifecycle.CarrierTrajectory
+            A climate-factor or price trajectory, constant or yearly.
+        start_year : int
+            Calendar year of the first year of the period.
+        period_years : float
+            Length of the period; a partial last year needs its own value.
+
+        Raises
+        ------
+        ValueError
+            The scenario has no value yet, or does not cover the period. Data
+            never extends a yearly scenario, and neither does this.
+        """
+        values = trajectory.values_for(start_year, math.ceil(period_years))
+        return cls.from_values(values, trajectory.unit, trajectory.describe())
+
     @property
     def unit(self):
         return self.years[0].unit

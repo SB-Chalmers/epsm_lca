@@ -10,8 +10,8 @@ at years ``life``, ``2 * life`` and so on (EN 15978). Work installed by a dated
 step is counted from its installation year, and work that a later step removes
 is replaced only until then. Each replacement installs the same occurrence
 again and removes the worn one, so it counts the selected installation (A) and
-removal (C) modules once more. Existing components of the baseline are not
-replaced: their remaining lives are unknown.
+removal (C) modules once more. Existing components of the baseline are
+replaced only when their service lives and ages are given; see ``existing``.
 """
 
 from __future__ import annotations

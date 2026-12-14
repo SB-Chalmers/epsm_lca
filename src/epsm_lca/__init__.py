@@ -8,6 +8,7 @@ import logging
 from ._version import __version__
 from .assessment import assess, export_credit
 from .cost import (
+    ComponentPrice,
     CostSettings,
     OperatingCost,
     RenovationCostResult,
@@ -16,6 +17,7 @@ from .cost import (
     assess_renovation_cost,
 )
 from .energy import AnnualEnergy
+from .existing import ExistingComponents
 from .profiles import FactorProfile, FactorTrajectory
 from .renovation import assess_renovation
 from .renovation_result import RenovationResult, StageResult
@@ -28,7 +30,9 @@ if not any(isinstance(handler, logging.NullHandler) for handler in _logger.handl
     _logger.addHandler(logging.NullHandler())
 
 __all__ = [
+    "ComponentPrice",
     "CostSettings",
+    "ExistingComponents",
     "FactorProfile",
     "FactorTrajectory",
     "OperatingCost",

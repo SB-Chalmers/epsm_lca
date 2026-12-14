@@ -24,6 +24,7 @@ from .assessment import (
     quantity_record,
 )
 from .energy import AnnualEnergy
+from .existing import existing_replacement_impact
 from .renovation_result import RenovationResult, StageResult
 from .replacement import replacement_impact
 from .settings import AssessmentSettings
@@ -164,6 +165,7 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             )
     cumulative = 0.0
     baseline_total = None
+    original = None
     results = []
     for step, state in enumerate(states):
         supplied = energy.get(step)
@@ -180,9 +182,9 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             try:
                 original = tuple(state.quantities())
             except ValueError as error:
-                original = ()
+                original = None
                 gaps.append(f"Baseline material quantities are unavailable: {error}")
-            installed = original if settings.baseline == "include" else ()
+            installed = (original or ()) if settings.baseline == "include" else ()
             removed = ()
             stage_id, measures = None, ()
         else:
@@ -222,6 +224,24 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             if settings.include_replacements
             else (None, (), ())
         )
+        if settings.include_replacements and settings.existing is not None:
+            if original is None:
+                existing = (
+                    None,
+                    ("Existing components need the baseline material quantities",),
+                    (),
+                )
+            else:
+                existing = existing_replacement_impact(
+                    original, stages[:step], settings, schedule, step=step
+                )
+            replacement = (
+                None
+                if replacement is None or existing[0] is None
+                else finite_sum((replacement, existing[0]))
+            )
+            replacement_gaps = (*replacement_gaps, *existing[1])
+            replacement_records = (*replacement_records, *existing[2])
         missing = [*material_gaps, *energy_gaps, *replacement_gaps]
         if cumulative is None and not material_gaps:
             missing.append(
