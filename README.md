@@ -53,6 +53,14 @@ the [worked examples](examples/README.md) show the complete inputs.
 - [Migration notes](docs/migration.md)
 - [Verification](docs/verification.md)
 
+## How to cite
+
+If you use EPSM LCA in research, please cite the version you used. GitHub's
+"Cite this repository" button gives the reference from [CITATION.cff](CITATION.cff).
+
+Researchers outside the core team who want to contribute: see
+[Contributing as an outside researcher](https://github.com/SB-Chalmers/epsm_development/blob/main/docs/contributing-for-researchers.md).
+
 ## License
 
 [MIT](LICENSE). Boverket and other source-data terms remain attached to their records;
