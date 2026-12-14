@@ -326,7 +326,7 @@ to support EPSM automatic assessments. Valid unversioned 0.1 results remain
 readable; missing old assessment details are labelled `unrecorded`.
 See [migration notes](../docs/migration.md) and [calculation rules](../docs/calculation.md).
 
-Development work starts from `dev` on a `codex/...` branch and returns through
+Development work starts from `dev` on a descriptive `feature/...` branch and returns through
 review to `dev`. Stable releases go to `main` after release checks.
 Maintainer contact: [repository issues](https://github.com/SB-Chalmers/epsm_lca/issues).
 For a study, record this package version, the Data/Core versions, selected climate
@@ -358,8 +358,8 @@ The [dated comparison](../docs/engine-comparison.md) records the actual results.
 In this case RC gives about 14–19% higher delivered energy, while both engines
 show substantial savings after window replacement and insulation.
 
-The [verification record](../docs/verification.md) lists the checks that actually ran
-and the remaining hosted-CI prerequisite.
+The [verification page](../docs/verification.md) lists what the checks cover
+and how to run them.
 
 ## Operation logging
 
