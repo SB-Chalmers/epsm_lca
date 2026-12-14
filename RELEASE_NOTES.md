@@ -1,3 +1,11 @@
+# Unreleased
+
+Installations counted per kW of rated capacity, such as heat pumps, keep that basis:
+quantity records and stage groups carry `capacity_kw`, and a material factor stated per
+`kW` is applied to it. A missing capacity is reported as incomplete, never zero. Needs
+Core's `capacity_kw` inventory field (SB-Chalmers/epsm_core#153); stating a kW factor
+needs the epsm_data release that allows the unit. (#62)
+
 # LCA 0.5.0 — factor coverage, sensitivity and residual value (13 November 2026)
 
 `report.coverage()` says, per step and material module, how many occurrences
