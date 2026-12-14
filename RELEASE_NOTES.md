@@ -1,5 +1,16 @@
 # Unreleased
 
+Existing components can be replaced within the period (B4 of the baseline).
+`ExistingComponents` holds service lives by component kind, the construction
+year, any declared renewals and the assumption for components older than their
+life. Pass it as `existing=` to `AssessmentSettings` and `CostSettings`; costs
+also take `existing_prices` with a `ComponentPrice` per kind. A component is
+replaced until a renovation step removes it, so a package that replaces old
+windows is credited with the replacement it avoids. Unknown kinds, lives, ages
+or prices are reported as incomplete. `ExistingComponents.from_data` reads
+Data's service-life dataset and `FactorTrajectory.from_scenario` its carrier
+scenarios. (#43, #44)
+
 Staged packages: renovation steps can have calendar years. Set `start_year` in
 `AssessmentSettings` and `CostSettings`, and give each step its year with Core's
 `renovate(..., year=)` or with `stage_years` in the settings. A row is then the

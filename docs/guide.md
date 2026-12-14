@@ -226,8 +226,8 @@ valued straight-line and discounted from the period's end (EN 15459). A measure
 with a 50-year life over a 40-year period keeps 20 % of its price; over 60 years
 it is bought again at year 50 and keeps 80 % of that purchase. `global_cost`
 subtracts `residual_value`, so long-lived measures are no longer charged for
-life they have not used. Existing baseline components are not replaced.
-Replacements need an `epsm_core` that records which measure installed each
+life they have not used. Existing baseline components are replaced only when
+you describe them; see the next section. Replacements need an `epsm_core` that records which measure installed each
 material.
 
 Carbon payback counts the initial renovation carbon only, unless you also set
@@ -244,6 +244,73 @@ settings from the assessment settings and check them:
 cost = CostSettings.from_catalogue(catalogue, **settings.cost_basis())
 assert cost.check_basis(settings) == []
 ```
+
+## Replacing what the building already has
+
+Windows from 1975 will be replaced during a 50-year period whether or not you
+renovate. To count that in the baseline and in every package, describe the
+existing components:
+
+```python
+from epsm_lca import ComponentPrice, ExistingComponents, ServiceLife
+
+existing = ExistingComponents(
+    {"window": ServiceLife(40, "Your source")},
+    construction_year=1975,
+    installed={"window": 1998},          # optional: a known later renewal
+)
+settings = AssessmentSettings.from_building(
+    building, period_years=50, start_year=2027,
+    include_replacements=True, existing=existing, catalogue=catalogue,
+)
+```
+
+Service lives are by component kind. Windows are recognised as `window`.
+Layered materials count as `structure`, which lasts as long as the building,
+unless you name them with `components=`, for example
+`{"ROOF:<material id>": "roof_covering"}`. Keys can be an occurrence ID,
+`"<role>:<material id>"`, a material ID or a role. Equipment and other
+installations have no default and must be named.
+
+A component is replaced when its life ends, counted from the construction year
+or its declared renewal, until the period ends or a renovation step removes it.
+For a component already older than its life you choose the assumption:
+`overdue="on_schedule"` (the default) assumes it was replaced on time in the
+past, and `overdue="at_start"` assumes it never was and is replaced as the
+period starts. Each B4 contribution records the component, its installation
+year and that assumption.
+
+Nothing is filled in. A missing kind, service life, construction year or start
+year leaves the row's B4 incomplete and says which one is missing.
+
+Data's lifecycle dataset can supply the lives, and its carrier scenarios the
+yearly factors and prices:
+
+```python
+from epsm_data.lifecycle import load_carrier_scenarios, load_service_lives
+from epsm_lca import FactorTrajectory
+
+existing = ExistingComponents.from_data(load_service_lives(), construction_year=1975)
+grid = load_carrier_scenarios().get("electricity", "climate_factor", "constant")
+factor = FactorTrajectory.from_scenario(grid, start_year=2027, period_years=50)
+```
+
+Component kinds without a value in the dataset yet are listed in
+`existing.unsourced` and reported as missing if the building has them.
+
+For costs, pass the same `existing` (it is part of `cost_basis()`) and a price
+per kind:
+
+```python
+cost = CostSettings.from_catalogue(
+    catalogue, **settings.cost_basis(),
+    existing_prices={"window": ComponentPrice(6500.0, "m2", "Your source")},
+)
+```
+
+A kind without a price leaves the replacement cost and the global cost
+incomplete. `check_basis` reports when carbon and cost describe the existing
+components differently.
 
 ## Staged packages: steps in calendar years
 

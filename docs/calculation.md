@@ -59,15 +59,30 @@ state's total. Service lives are sourced per catalogue candidate or measure; a
 missing life leaves the total incomplete. Work installed by a dated step is
 replaced at its installation year plus L, 2L and so on, while that is before
 the end of the period. Work removed by a later step is replaced only until
-that step, so with undated steps it is not replaced at all. Existing baseline
-components are not replaced because their
-remaining lives are unknown. Carbon payback compares the initial renovation
+that step, so with undated steps it is not replaced at all. Carbon payback compares the initial renovation
 carbon with energy savings and does not include B4 by default. With
 `payback_with_replacements=True`, each replacement is carbon spent at its year,
 and payback is the time from which cumulative savings stay at or above the
 renovation carbon plus every replacement so far; it is None when the savings
 have not caught up by the end of the period. Missing removal or energy factors
 are not invented.
+
+The components a building already has are replaced only when you supply
+`ExistingComponents`. Each existing occurrence has a component kind: windows are
+`window`, layered materials are `structure` unless you name them otherwise, and
+anything else must be named. Structure lasts as long as the building and is
+never replaced. A kind's age at the start of the period is the start year minus
+its installation year, which is the construction year unless a later renewal is
+declared. A component younger than its life L is first replaced when it
+reaches L. An older one is assumed to have been replaced every L years
+(`overdue="on_schedule"`), so its next replacement comes `L − (age mod L)` years
+into the period; with `overdue="at_start"` it is replaced as the period starts.
+After that it is replaced every L years until the period ends or a renovation
+step removes it. Each replacement counts the occurrence's selected A and C
+modules as B4. An unknown kind, life, construction year or start year leaves
+B4 incomplete. With `payback_with_replacements`, only the difference from the
+baseline's replacements is carbon spent, so a replacement the renovation makes
+unnecessary counts as a saving.
 
 On the cost side, each surviving measure's last purchase keeps a residual value
 at the end of the period: price × remaining life ÷ service life, discounted from

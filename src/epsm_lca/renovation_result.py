@@ -340,7 +340,10 @@ def indicators(row, report):
     if dated or with_b4:
         payback = None
         known = renovation is not None and before is not None
-        if with_b4 and row["replacement_kgco2e"] is None:
+        if with_b4 and None in (
+            row["replacement_kgco2e"],
+            baseline["replacement_kgco2e"],
+        ):
             known = False
         if known:
             first, outlays = renovation, {}
@@ -353,11 +356,15 @@ def indicators(row, report):
                     else:
                         first += s["material_kgco2e"]
             if with_b4:
-                for c in row["contributions"]:
-                    if c.get("module") == "B4" and c.get("gwp_kgco2e") is not None:
-                        outlays[c["year"]] = (
-                            outlays.get(c["year"], 0.0) + c["gwp_kgco2e"]
-                        )
+                # Replacements the baseline would also have made are not an
+                # extra outlay, and ones the renovation avoids count as saved.
+                for sign, source in ((1, row), (-1, baseline)):
+                    for c in source["contributions"]:
+                        if c.get("module") == "B4" and c.get("gwp_kgco2e") is not None:
+                            outlays[c["year"]] = (
+                                outlays.get(c["year"], 0.0) + sign * c["gwp_kgco2e"]
+                            )
+                first += outlays.pop(0.0, 0.0)
             payback = repay_with_events(
                 first, [b - a for b, a in zip(before, after)], outlays
             )
