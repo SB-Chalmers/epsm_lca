@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use EPSM LCA in your research, please cite it as below, with the version you used."
+title: "EPSM LCA: building renovation climate assessment"
+type: software
+authors:
+  - family-names: Somanath
+    given-names: Sanjay
+    affiliation: Chalmers University of Technology
+  - family-names: Hollberg
+    given-names: Alexander
+    affiliation: Chalmers University of Technology
+repository-code: "https://github.com/SB-Chalmers/epsm_lca"
+license: MIT
+abstract: "Climate assessment of building renovations from material quantities, sourced emission factors and annual energy use."
+keywords:
+  - life cycle assessment
+  - embodied carbon
+  - renovation
+  - buildings
