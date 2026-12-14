@@ -29,6 +29,15 @@ that row's energy. Subtracting it from the baseline total gives climate savings.
 The report intentionally has no sum of all row totals: such a sum would count
 several alternative operating periods together.
 
+When the steps have calendar years, a row is a pathway instead of one state.
+A step in year Y is done at the start of Y, which is `Y − start year` years
+after the start of the period. Row n counts the baseline's energy until the
+first step, then each state's energy from its step year until the next step or
+the end of the period. Each period year is counted for the share of it a state
+is in use, and a yearly factor trajectory is read for that year. Step carbon is
+spent in its year and is not discounted, so material impact so far is the same
+sum as without years. Steps in the start year reproduce the undated result.
+
 Boverket factors already attached to Data materials can be selected with
 `AssessmentSettings.from_building`. Pass an explicitly loaded catalogue for
 whole-window resources and full source versions. The helper selects conservative
@@ -47,8 +56,11 @@ replaced `ceil(period / service life) − 1` times, at years L, 2L and so on (EN
 15978). Each replacement counts the selected installation (A) and removal (C)
 modules of the same occurrences again, reported as module B4 and added to the
 state's total. Service lives are sourced per catalogue candidate or measure; a
-missing life leaves the total incomplete. Work removed by a later step is not
-replaced, and existing baseline components are not replaced because their
+missing life leaves the total incomplete. Work installed by a dated step is
+replaced at its installation year plus L, 2L and so on, while that is before
+the end of the period. Work removed by a later step is replaced only until
+that step, so with undated steps it is not replaced at all. Existing baseline
+components are not replaced because their
 remaining lives are unknown. Carbon payback compares the initial renovation
 carbon with energy savings and does not include B4 by default. With
 `payback_with_replacements=True`, each replacement is carbon spent at its year,
@@ -61,7 +73,10 @@ On the cost side, each surviving measure's last purchase keeps a residual value
 at the end of the period: price × remaining life ÷ service life, discounted from
 the period's end (EN 15459 straight-line residual value). Global cost adds
 replacement purchases and subtracts this residual value. Carbon has no residual
-value: EN 15978 counts whole replacements.
+value: EN 15978 counts whole replacements. A dated stage is paid at the start of
+its year and discounted from then, its replacements and residual value are
+counted from that year, and work removed by a later stage leaves no residual
+value. Carbon and cost use the same replacement years.
 
 An edit that changes material identities or quantities outside a recorded
 renovation leaves the affected history incomplete. Nonmaterial authoring changes
@@ -72,7 +87,10 @@ Payback and per-area values are derived from the saved rows and are not stored
 separately. Renovation carbon is material impact so far minus the baseline's.
 Carbon payback divides it by the constant annual energy saving against the
 baseline; a row without a positive saving has no payback. Per-area totals divide
-by the single declared reference area.
+by the single declared reference area. On a dated pathway, payback is counted
+from the start of the period: later steps are carbon spent in their year, and
+the result is the time from which cumulative savings stay at or above the
+carbon spent so far.
 
 All known contributions must be finite. Overflows make the appropriate totals
 incomplete while preserving finite contributions. Saved-result checks allow only

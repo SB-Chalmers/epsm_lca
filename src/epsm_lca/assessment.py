@@ -196,6 +196,51 @@ def period_factor_product(factor, annual_kwh, hourly_kwh, period, *, flat=False)
     )
 
 
+def span_factor_product(
+    factor, annual_kwh, hourly_kwh, period, begin, end, *, flat=False
+):
+    """Delivered energy times a factor for the part of the period it is in use.
+
+    A state in use from ``begin`` to ``end`` years after the start of the period
+    counts each period year for the share of it that falls in that span.
+    Returns ``(total, yearly, basis)`` like ``period_factor_product``, except
+    that ``yearly`` always has one value per period year, zero outside the span.
+
+    Examples
+    --------
+    >>> from epsm_data import EnvironmentalFactor
+    >>> factor = EnvironmentalFactor(0.1, "kWh", "B6", "Teaching")
+    >>> total, yearly, _ = span_factor_product(factor, 1000, None, 4, 1, 3)
+    >>> total, yearly
+    (200.0, (0.0, 100.0, 100.0, 0.0))
+    """
+    trajectory = isinstance(factor, FactorTrajectory)
+    if trajectory and not factor.covers(period):
+        return None, None, f"its trajectory covers fewer than {period:g} years"
+    yearly, bases = [], set()
+    for year, _ in years(period):
+        share = max(0.0, min(year, end, period) - max(year - 1, begin))
+        if not share:
+            yearly.append(0.0)
+            continue
+        annual, basis = annual_factor_product(
+            factor.years[year - 1] if trajectory else factor,
+            annual_kwh,
+            hourly_kwh,
+            flat=flat,
+        )
+        if annual is None:
+            return None, None, f"year {year}: {basis}" if trajectory else basis
+        yearly.append(annual * share)
+        bases.add(basis)
+    basis = "; ".join(sorted(bases))
+    return (
+        math.fsum(yearly),
+        tuple(yearly),
+        "yearly trajectory: " + basis if trajectory else basis,
+    )
+
+
 def export_credit(energy, settings):
     """Module D: avoided grid impact of exported energy over the period, outside the total.
 
@@ -240,8 +285,13 @@ def export_credit(energy, settings):
     return total, tuple(lines), tuple(missing)
 
 
-def energy_impact(energy, settings):
-    """Assess one annual building state; never accumulate ancestors' operating years."""
+def energy_impact(energy, settings, *, span=None):
+    """Assess one annual building state; never accumulate ancestors' operating years.
+
+    ``span`` is ``(begin, end)`` in years from the start of the period when the
+    state is in use for only part of it; each contribution then lists its
+    impact per period year. Without it the state is in use for the whole period.
+    """
     if not settings.include_energy:
         return None, (), ()
     missing, contributions, values = [], [], []
@@ -273,17 +323,29 @@ def energy_impact(energy, settings):
         if factor is None:
             missing.append(f"{carrier}: operational factor is missing")
             continue
-        impact, yearly, basis = period_factor_product(
-            factor,
-            annual_kwh,
-            hourly.get(carrier),
-            settings.period_years,
-            flat=settings.flat_profile_for_annual_energy,
-        )
+        if span is None:
+            duration = settings.period_years
+            impact, yearly, basis = period_factor_product(
+                factor,
+                annual_kwh,
+                hourly.get(carrier),
+                settings.period_years,
+                flat=settings.flat_profile_for_annual_energy,
+            )
+        else:
+            duration = span[1] - span[0]
+            impact, yearly, basis = span_factor_product(
+                factor,
+                annual_kwh,
+                hourly.get(carrier),
+                settings.period_years,
+                *span,
+                flat=settings.flat_profile_for_annual_energy,
+            )
         if impact is None:
             missing.append(f"{carrier}: {basis}")
             continue
-        period_kwh = annual_kwh * settings.period_years
+        period_kwh = annual_kwh * duration
         if not math.isfinite(period_kwh) or not math.isfinite(impact):
             missing.append(
                 f"{carrier}: calculated period energy and operational impact must be finite"
@@ -303,6 +365,52 @@ def energy_impact(energy, settings):
         if yearly is not None:
             record["yearly_gwp_kgco2e"] = list(yearly)
         contributions.append(record)
+    total = finite_sum(values)
+    if total is None:
+        missing.append("Calculated operational impact total must be finite")
+    return (
+        (None if missing else total),
+        tuple(dict.fromkeys(missing)),
+        tuple(contributions),
+    )
+
+
+def pathway_energy_impact(spans, energy, settings, schedule):
+    """B6 of a staged pathway: each state's energy for the years it is in use.
+
+    ``spans`` are ``(state, begin, end)`` from ``Schedule.spans``; ``energy``
+    maps states to supplied annual energy. Every state in use needs its own
+    energy. Each contribution names its state and its years: from the start of
+    ``from_year`` until the start of ``until_year``.
+    """
+    if not settings.include_energy:
+        return None, (), ()
+    missing, contributions, values = [], [], []
+    for state, begin, end in spans:
+        supplied = energy.get(state)
+        if supplied is None:
+            name = "the baseline" if state == 0 else f"step {state}"
+            missing.append(
+                f"Energy for {name} is required: it is in use for "
+                f"{end - begin:g} years of the period"
+            )
+            continue
+        total, gaps, records = energy_impact(supplied, settings, span=(begin, end))
+        missing.extend(gaps)
+        if total is not None:
+            values.append(total)
+        for record in records:
+            contributions.append(
+                dict(
+                    record,
+                    state_step=state,
+                    from_offset_years=begin,
+                    to_offset_years=end,
+                    from_year=schedule.calendar(begin),
+                    until_year=schedule.calendar(end),
+                    source_energy=supplied.source,
+                )
+            )
     total = finite_sum(values)
     if total is None:
         missing.append("Calculated operational impact total must be finite")

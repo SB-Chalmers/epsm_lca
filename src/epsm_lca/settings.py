@@ -12,6 +12,7 @@ from types import MappingProxyType
 from epsm_core import Building
 from epsm_data import Catalogue, EnvironmentalFactor
 
+from ._pathway import calendar_year, calendar_years
 from ._validation import number, text
 from .profiles import FactorProfile, FactorTrajectory, factor_from_dict
 from .replacement import ServiceLife
@@ -63,6 +64,16 @@ class AssessmentSettings:
         the same basis as global cost in ``assess_renovation_cost``.
     service_lives : mapping of str to ServiceLife, optional
         Sourced service lives by catalogue candidate ID or measure ID.
+    start_year : int, optional
+        Calendar year of the first year of the period, for example 2027 for
+        the period 2027--2076. Needed to place dated renovation steps; without
+        it the period starts in the first step's year.
+    stage_years : tuple of int, optional
+        Calendar year of each renovation step, in step order. Overrides the
+        years Core records on the steps, so the same simulated states can be
+        assessed with another timing. A step in year ``Y`` is done at the
+        start of ``Y``: its carbon is spent then, the state it reaches is in
+        use from ``Y`` on, and its replacements are counted from ``Y``.
     reference_area_m2 : float, optional
         Positive floor area for per-m² results, with ``reference_area_basis``
         naming what it is (for example Atemp or conditioned floor area).
@@ -97,8 +108,14 @@ class AssessmentSettings:
     include_replacements: bool = False
     service_lives: Mapping[str, ServiceLife] = field(default_factory=dict)
     payback_with_replacements: bool = False
+    start_year: int | None = None
+    stage_years: tuple[int, ...] = ()
 
     def __post_init__(self) -> None:
+        calendar_year(self.start_year, "start_year")
+        object.__setattr__(
+            self, "stage_years", calendar_years(self.stage_years, "stage_years")
+        )
         for name in ("include_replacements", "payback_with_replacements"):
             if not isinstance(getattr(self, name), bool):
                 raise ValueError(f"{name} must be True or False")
@@ -296,6 +313,8 @@ class AssessmentSettings:
             "period_years": self.period_years,
             "include_replacements": self.include_replacements,
             "service_lives": dict(self.service_lives),
+            "start_year": self.start_year,
+            "stage_years": self.stage_years,
         }
 
     def summary(self) -> dict:
@@ -315,6 +334,8 @@ class AssessmentSettings:
             "include_replacements": self.include_replacements,
             "payback_with_replacements": self.payback_with_replacements,
             "service_life_count": len(self.service_lives),
+            "start_year": self.start_year,
+            "stage_years": self.stage_years,
         }
 
     def __repr__(self) -> str:
@@ -349,6 +370,8 @@ class AssessmentSettings:
             "service_lives": {
                 key: life.to_dict() for key, life in self.service_lives.items()
             },
+            "start_year": self.start_year,
+            "stage_years": list(self.stage_years),
         }
 
     @classmethod
@@ -385,6 +408,8 @@ class AssessmentSettings:
                 "include_replacements",
                 "payback_with_replacements",
                 "service_lives",
+                "start_year",
+                "stage_years",
             )
         ):
             raise ValueError("Format 1 settings have no reference area or replacements")

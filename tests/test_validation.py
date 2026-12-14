@@ -94,6 +94,8 @@ def test_format_one_settings_held_by_saved_buildings_still_load():
         "include_replacements",
         "payback_with_replacements",
         "service_lives",
+        "start_year",
+        "stage_years",
     ):
         del saved[name]
     old = {**saved, "format": "epsm-lca-settings/1"}
