@@ -54,6 +54,13 @@ class AssessmentSettings:
     include_replacements : bool, optional
         Count B4 replacement of renovation work whose service life ends within
         the period. False by default.
+    payback_with_replacements : bool, optional
+        Count B4 in carbon payback: each replacement is carbon spent in its
+        year, so payback is the time from which the energy savings have covered
+        the renovation and every replacement so far. Needs
+        ``include_replacements``. False by default, which keeps payback on the
+        initial renovation carbon only. Turn it on to report carbon payback on
+        the same basis as global cost in ``assess_renovation_cost``.
     service_lives : mapping of str to ServiceLife, optional
         Sourced service lives by catalogue candidate ID or measure ID.
     reference_area_m2 : float, optional
@@ -89,10 +96,16 @@ class AssessmentSettings:
     reference_area_basis: str | None = None
     include_replacements: bool = False
     service_lives: Mapping[str, ServiceLife] = field(default_factory=dict)
+    payback_with_replacements: bool = False
 
     def __post_init__(self) -> None:
-        if not isinstance(self.include_replacements, bool):
-            raise ValueError("include_replacements must be True or False")
+        for name in ("include_replacements", "payback_with_replacements"):
+            if not isinstance(getattr(self, name), bool):
+                raise ValueError(f"{name} must be True or False")
+        if self.payback_with_replacements and not self.include_replacements:
+            raise ValueError(
+                "payback_with_replacements needs include_replacements=True"
+            )
         if not isinstance(self.service_lives, Mapping) or any(
             not isinstance(life, ServiceLife) for life in self.service_lives.values()
         ):
@@ -268,6 +281,23 @@ class AssessmentSettings:
             choices["reference_area_basis"] = "conditioned floor area (epsm_core)"
         return cls(period_years=period_years, material_factors=factors, **choices)
 
+    def cost_basis(self) -> dict:
+        """Period, replacements and service lives for ``CostSettings``.
+
+        Pass the result to ``CostSettings`` or ``CostSettings.from_catalogue``
+        so that LCA and LCC count the same period and the same replacements.
+
+        Examples
+        --------
+        >>> AssessmentSettings(30, include_energy=False).cost_basis()["period_years"]
+        30.0
+        """
+        return {
+            "period_years": self.period_years,
+            "include_replacements": self.include_replacements,
+            "service_lives": dict(self.service_lives),
+        }
+
     def summary(self) -> dict:
         """Return bounded assessment choices and factor counts without I/O."""
         return {
@@ -283,6 +313,7 @@ class AssessmentSettings:
             "reference_area_m2": self.reference_area_m2,
             "reference_area_basis": self.reference_area_basis,
             "include_replacements": self.include_replacements,
+            "payback_with_replacements": self.payback_with_replacements,
             "service_life_count": len(self.service_lives),
         }
 
@@ -314,6 +345,7 @@ class AssessmentSettings:
             "reference_area_m2": self.reference_area_m2,
             "reference_area_basis": self.reference_area_basis,
             "include_replacements": self.include_replacements,
+            "payback_with_replacements": self.payback_with_replacements,
             "service_lives": {
                 key: life.to_dict() for key, life in self.service_lives.items()
             },
@@ -351,6 +383,7 @@ class AssessmentSettings:
                 "reference_area_m2",
                 "reference_area_basis",
                 "include_replacements",
+                "payback_with_replacements",
                 "service_lives",
             )
         ):

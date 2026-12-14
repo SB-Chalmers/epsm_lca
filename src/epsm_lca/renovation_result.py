@@ -10,7 +10,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
-from ._timeline import repay, years
+from ._timeline import repay, repay_with_events, years
 from ._validation import finite_sum, number, optional_number, same_total
 from .assessment import quantity_record
 from .coverage import report_coverage
@@ -281,7 +281,11 @@ def indicators(row, report):
     Renovation carbon is material impact so far minus the baseline's. Annual
     saving is the baseline's energy impact minus this row's, over the period.
     With yearly factor trajectories, payback follows the yearly savings and is
-    None when they do not repay within the period.
+    None when they do not repay within the period. With
+    ``payback_with_replacements``, each B4 replacement is carbon spent in its
+    year; payback is then the time from which the savings have covered the
+    renovation and every replacement so far, and None when they have not by the
+    end of the period.
     """
     baseline, settings = report["baseline"], report["settings"]
     period, area = settings["period_years"], settings["reference_area_m2"]
@@ -306,6 +310,23 @@ def indicators(row, report):
             before = before or [baseline["energy_kgco2e"] * s for s in flat]
             after = after or [row["energy_kgco2e"] * s for s in flat]
             payback = repay(renovation, [b - a for b, a in zip(before, after)])
+    if settings.get("payback_with_replacements"):
+        payback = None
+        if saving is not None and row["replacement_kgco2e"] is not None:
+            flat = [share / period for _, share in years(period)]
+            before = yearly_energy(baseline, period) or [
+                baseline["energy_kgco2e"] * s for s in flat
+            ]
+            after = yearly_energy(row, period) or [
+                row["energy_kgco2e"] * s for s in flat
+            ]
+            outlays = {}
+            for c in row["contributions"]:
+                if c.get("module") == "B4" and c.get("gwp_kgco2e") is not None:
+                    outlays[c["year"]] = outlays.get(c["year"], 0.0) + c["gwp_kgco2e"]
+            payback = repay_with_events(
+                renovation, [b - a for b, a in zip(before, after)], outlays
+            )
     total_per_m2 = per_area(row["total_kgco2e"], area)
     return {
         "renovation_kgco2e": renovation,

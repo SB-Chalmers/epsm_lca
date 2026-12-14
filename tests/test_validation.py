@@ -92,6 +92,7 @@ def test_format_one_settings_held_by_saved_buildings_still_load():
         "reference_area_m2",
         "reference_area_basis",
         "include_replacements",
+        "payback_with_replacements",
         "service_lives",
     ):
         del saved[name]

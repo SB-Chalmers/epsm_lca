@@ -63,6 +63,62 @@ def repay(investment, yearly_savings):
     return None
 
 
+def repay_with_events(investment, yearly_savings, events):
+    """Years until savings repay an investment plus later outlays; None if never.
+
+    ``events`` maps a time in years (for example a replacement in year 20) to
+    an amount spent at that moment. Savings accrue evenly within each year of
+    ``yearly_savings``. The result is the time from which the cumulative
+    savings cover every amount spent so far for the rest of the sequence, so an
+    outlay that the savings have not repaid by the end gives None.
+
+    Examples
+    --------
+    >>> repay_with_events(100.0, [100.0, 100.0, 100.0], {2.0: 150.0})
+    2.5
+    >>> repay_with_events(100.0, [100.0, 100.0], {2.0: 150.0}) is None
+    True
+    >>> repay_with_events(0.0, [10.0], {}) == 0.0
+    True
+    """
+    if investment is None:
+        return None
+    savings = list(yearly_savings)
+    end = float(len(savings))
+    times = sorted(t for t in events if 0 < t <= end)
+    if any(not 0 <= t for t in events):
+        raise ValueError("Outlay times must not be negative")
+    spent = investment + sum(events[t] for t in events if t == 0)
+    cumulative = 0.0
+    repaid_at = 0.0 if spent <= 0 else None
+
+    def advance(start, stop, saved, spent):
+        """Balance moves linearly from start to stop; note the last crossing."""
+        nonlocal repaid_at
+        rate = savings[int(start)] if start < end else 0.0
+        gained = rate * (stop - start)
+        before, after = saved - spent, saved + gained - spent
+        if after < 0:
+            repaid_at = None
+        elif before < 0 <= after and rate > 0:
+            repaid_at = start + (-before) / rate
+        return saved + gained
+
+    edges = sorted({*range(1, len(savings) + 1), *times})
+    position = 0.0
+    for edge in edges:
+        cumulative = advance(position, float(edge), cumulative, spent)
+        position = float(edge)
+        outlay = sum(events[t] for t in times if t == edge)
+        if outlay:
+            spent += outlay
+            if cumulative - spent < 0:
+                repaid_at = None
+            elif repaid_at is None:
+                repaid_at = position
+    return repaid_at
+
+
 def discounted_payback(investment, annual_saving, *, rate=0.0, escalation=0.0):
     """Years until discounted savings repay an investment; None if never.
 
