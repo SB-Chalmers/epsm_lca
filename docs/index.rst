@@ -32,6 +32,27 @@ Results
 .. autoclass:: epsm_lca.StageResult
    :members: complete, summary, quantities, to_dict, from_dict
 
+Staged packages, existing components and cost
+---------------------------------------------
+
+.. autofunction:: epsm_lca.assess_pathway
+
+.. autoclass:: epsm_lca.PathwayResult
+   :members: baseline, stages, complete, table, to_dict
+
+.. autoclass:: epsm_lca.PathwayRow
+   :members: to_dict
+
+.. autoclass:: epsm_lca.ExistingComponents
+   :members: from_data, kind_of, first_replacement, to_dict, from_dict
+
+.. autofunction:: epsm_lca.assess_renovation_cost
+
+.. autoclass:: epsm_lca.CostSettings
+   :members: from_catalogue, check_basis
+
+.. autoclass:: epsm_lca.ComponentPrice
+
 Existing EPSM integration
 -------------------------
 

@@ -18,6 +18,7 @@ from .cost import (
 )
 from .energy import AnnualEnergy
 from .existing import ExistingComponents
+from .pathway import PathwayResult, PathwayRow, assess_pathway
 from .profiles import FactorProfile, FactorTrajectory
 from .renovation import assess_renovation
 from .renovation_result import RenovationResult, StageResult
@@ -49,5 +50,8 @@ __all__ = [
     "assess",
     "export_credit",
     "assess_renovation",
+    "assess_pathway",
+    "PathwayResult",
+    "PathwayRow",
     "__version__",
 ]

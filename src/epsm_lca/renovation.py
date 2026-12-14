@@ -224,6 +224,7 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             if settings.include_replacements
             else (None, (), ())
         )
+        existing_gaps = ()
         if settings.include_replacements and settings.existing is not None:
             if original is None:
                 existing = (
@@ -233,20 +234,32 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
                 )
             else:
                 existing = existing_replacement_impact(
-                    original, stages[:step], settings, schedule, step=step
+                    original,
+                    stages[:step],
+                    settings,
+                    schedule,
+                    step=step,
+                    building=building,
                 )
             replacement = (
                 None
                 if replacement is None or existing[0] is None
                 else finite_sum((replacement, existing[0]))
             )
-            replacement_gaps = (*replacement_gaps, *existing[1])
+            existing_gaps = existing[1]
             replacement_records = (*replacement_records, *existing[2])
-        missing = [*material_gaps, *energy_gaps, *replacement_gaps]
+        material_gaps = list(material_gaps)
         if cumulative is None and not material_gaps:
-            missing.append(
+            material_gaps.append(
                 "Material impact so far is unavailable; check earlier steps or nonfinite sums"
             )
+        missing = [*material_gaps, *energy_gaps, *replacement_gaps, *existing_gaps]
+        by_part = {
+            "materials": material_gaps,
+            "energy": energy_gaps,
+            "replacements": replacement_gaps,
+            "existing_components": existing_gaps,
+        }
         total = None
         if not missing:
             total = finite_sum(
@@ -290,6 +303,11 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             include_energy=settings.include_energy,
             year=schedule.year(step),
             offset_years=schedule.offsets[step],
+            requirements_by_part={
+                part: list(dict.fromkeys(gaps))
+                for part, gaps in by_part.items()
+                if gaps
+            },
         )
         results.append(result)
         if emit:

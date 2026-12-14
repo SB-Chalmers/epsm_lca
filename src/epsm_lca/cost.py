@@ -631,7 +631,14 @@ def replacement_cost(building, settings, stage_costs, schedule=None):
             missing.append("period_years is needed to count replacements")
         elif settings.existing is not None:
             _existing_purchases(
-                original, stages[:step], settings, schedule, lines, residual, missing
+                original,
+                stages[:step],
+                settings,
+                schedule,
+                lines,
+                residual,
+                missing,
+                settings.existing.for_building(building),
             )
         removed_in = {
             row.occurrence_id: removed
@@ -712,13 +719,15 @@ def replacement_cost(building, settings, stage_costs, schedule=None):
     return tuple(results)
 
 
-def _existing_purchases(rows, stages, settings, schedule, lines, residual, missing):
+def _existing_purchases(
+    rows, stages, settings, schedule, lines, residual, missing, existing
+):
     """Add the purchases and residual values of replaced existing components."""
     if rows is None:
         missing.append("Existing components need the baseline material quantities")
         return
     period, rate = settings.period_years, settings.discount_rate
-    entries, gaps = existing_replacements(rows, stages, schedule, settings.existing)
+    entries, gaps = existing_replacements(rows, stages, schedule, existing)
     missing.extend(gaps)
     removed = {
         row.occurrence_id

@@ -297,3 +297,17 @@ def test_a_data_carrier_scenario_becomes_a_yearly_trajectory():
     )
     loaded = FactorTrajectory.from_scenario(bundled, start_year=2027, period_years=50)
     assert loaded.covers(50)
+
+
+def test_the_buildings_own_construction_year_is_used(case):  # noqa: F811
+    baseline, *_, settings, _ = case
+    if not hasattr(baseline, "construction_year"):
+        pytest.skip("this epsm_core has no construction year")
+    built = baseline.copy()
+    built.construction_year = 2000
+    report = assess_renovation(built, counted(settings, windows()))
+    assert b4_years(report.baseline) == [13.0]
+    assert RenovationResult.from_dict(report.to_dict()) == report
+    # A year declared in the settings takes precedence.
+    declared = counted(settings, windows(construction_year=2010))
+    assert b4_years(assess_renovation(built, declared).baseline) == [23.0]
