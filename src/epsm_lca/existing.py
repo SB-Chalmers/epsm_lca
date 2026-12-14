@@ -34,7 +34,8 @@ class ExistingComponents:
         Sourced service life by component kind, such as ``"window"``.
     construction_year : int, optional
         Year the building was built. Every component is taken to be from that
-        year unless ``installed`` says otherwise.
+        year unless ``installed`` says otherwise. Without it, the building's
+        own ``construction_year`` is used when Core records one.
     installed : mapping of str to int, optional
         Year a component kind was last renewed, for example
         ``{"window": 1998}``.
@@ -126,6 +127,24 @@ class ExistingComponents:
         lives.update(choices.pop("service_lives", {}))
         return cls(
             lives, unsourced=tuple(k for k in unsourced if k not in lives), **choices
+        )
+
+    def for_building(self, building):
+        """Use the building's own construction year when none is declared here.
+
+        Core keeps ``Building.construction_year`` from 0.12; a year declared in
+        these settings takes precedence.
+        """
+        year = getattr(building, "construction_year", None)
+        if self.construction_year is not None or year is None:
+            return self
+        return ExistingComponents(
+            self.service_lives,
+            year,
+            self.installed,
+            self.components,
+            self.overdue,
+            self.unsourced,
         )
 
     def kind_of(self, row):
@@ -237,7 +256,9 @@ def existing_replacements(rows, stages, schedule, existing):
     return entries, tuple(dict.fromkeys(missing))
 
 
-def existing_replacement_impact(rows, stages, settings, schedule, *, step):
+def existing_replacement_impact(
+    rows, stages, settings, schedule, *, step, building=None
+):
     """B4 impact of replacing existing components on the pathway through ``stages``.
 
     Returns ``(total, requirements, contributions)`` like ``replacement_impact``.
@@ -247,7 +268,7 @@ def existing_replacement_impact(rows, stages, settings, schedule, *, step):
     from ._validation import finite_sum
     from .assessment import material_impact
 
-    existing = settings.existing
+    existing = settings.existing.for_building(building)
     entries, gaps = existing_replacements(rows, stages, schedule, existing)
     missing, records, values = list(gaps), [], []
     for row, kind, life, installed, years in entries:

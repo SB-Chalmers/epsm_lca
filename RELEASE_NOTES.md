@@ -5,7 +5,8 @@ cost in one call: one row per step with its year, carbon by module group,
 investment, global cost and paybacks. Every part of a row is marked covered,
 excluded or incomplete with its reasons, and unknown values stay `None`. Carbon
 and cost settings on a different basis are refused. Step results gain
-`requirements_by_part`. (#64, #65)
+`requirements_by_part`. Existing components take their age from Core's
+`Building.construction_year` when the settings give none. (#64, #65)
 
 Existing components can be replaced within the period (B4 of the baseline).
 `ExistingComponents` holds service lives by component kind, the construction

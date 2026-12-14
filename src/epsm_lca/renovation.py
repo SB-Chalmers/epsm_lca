@@ -234,7 +234,12 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
                 )
             else:
                 existing = existing_replacement_impact(
-                    original, stages[:step], settings, schedule, step=step
+                    original,
+                    stages[:step],
+                    settings,
+                    schedule,
+                    step=step,
+                    building=building,
                 )
             replacement = (
                 None

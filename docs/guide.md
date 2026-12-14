@@ -265,6 +265,9 @@ settings = AssessmentSettings.from_building(
 )
 ```
 
+When Core records the building's `construction_year`, you can leave it out
+here; a year given in `ExistingComponents` takes precedence.
+
 Service lives are by component kind. Windows are recognised as `window`.
 Layered materials count as `structure`, which lasts as long as the building,
 unless you name them with `components=`, for example
