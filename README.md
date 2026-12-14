@@ -51,7 +51,7 @@ the [worked examples](examples/README.md) show the complete inputs.
 - [Worked examples](examples/README.md)
 - [Calculation rules](docs/calculation.md)
 - [Migration notes](docs/migration.md)
-- [Verification record](docs/verification.md)
+- [Verification](docs/verification.md)
 
 ## License
 
