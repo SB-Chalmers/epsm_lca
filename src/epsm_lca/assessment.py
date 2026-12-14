@@ -22,7 +22,7 @@ from .result import LCAResult
 from .settings import AssessmentSettings
 
 logger = context_logger(__name__)
-_FIELDS = ("mass_kg", "area_m2", "volume_m3", "count")
+_FIELDS = ("mass_kg", "area_m2", "volume_m3", "count", "capacity_kw")
 
 
 def _get(item, name, default=None):
@@ -98,6 +98,7 @@ def material_impact(
                     "m2": "area_m2",
                     "m3": "volume_m3",
                     "item": "count",
+                    "kW": "capacity_kw",
                 }[factor.unit]
                 amount = record[field]
                 if amount is None:

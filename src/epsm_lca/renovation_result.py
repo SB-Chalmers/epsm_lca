@@ -34,10 +34,11 @@ def aggregate_quantities(rows):
                 volume_m3=0.0,
                 area_m2=0.0,
                 count=0.0,
+                capacity_kw=0.0,
             ),
         )
         group["occurrence_count"] += 1
-        for field in ("mass_kg", "volume_m3", "area_m2", "count"):
+        for field in ("mass_kg", "volume_m3", "area_m2", "count", "capacity_kw"):
             value = row.get(field)
             if value is None or group[field] is None:
                 group[field] = None
