@@ -1,5 +1,12 @@
 # Unreleased
 
+`assess_pathway(building, settings, cost_settings, energy=)` gives carbon and
+cost in one call: one row per step with its year, carbon by module group,
+investment, global cost and paybacks. Every part of a row is marked covered,
+excluded or incomplete with its reasons, and unknown values stay `None`. Carbon
+and cost settings on a different basis are refused. Step results gain
+`requirements_by_part`. (#64, #65)
+
 Existing components can be replaced within the period (B4 of the baseline).
 `ExistingComponents` holds service lives by component kind, the construction
 year, any declared renewals and the assumption for components older than their

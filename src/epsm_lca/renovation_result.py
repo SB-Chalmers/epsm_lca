@@ -73,6 +73,9 @@ class StageResult:
         Independent occurrence records with known kg, m3, m2 and counts.
     requirements : tuple of str
         Missing information; no unknown value is substituted with zero.
+    requirements_by_part : dict
+        The same requirements grouped by what they hold up: ``materials``,
+        ``energy``, ``replacements`` or ``existing_components``.
 
     Notes
     -----
@@ -118,6 +121,7 @@ class StageResult:
         replacement_kgco2e=None,
         year=None,
         offset_years=0.0,
+        requirements_by_part=None,
     ):
         from epsm_core import BuildingSnapshot
 
@@ -167,6 +171,12 @@ class StageResult:
                     raise ValueError("Step total disagrees with its contributions")
         added = tuple(quantity_record(r) for r in added_quantities)
         removed = tuple(quantity_record(r) for r in removed_quantities)
+        by_part = {
+            str(part): [str(gap) for gap in gaps]
+            for part, gaps in dict(requirements_by_part or {}).items()
+        }
+        if any(gap not in requirements for gaps in by_part.values() for gap in gaps):
+            raise ValueError("Requirements by part must repeat the step requirements")
         codes = [] if status == "complete" else ["lca.inputs.missing"]
         if diagnostic_codes is not None and list(diagnostic_codes) != codes:
             raise ValueError("Saved diagnostic codes disagree with the step status")
@@ -191,6 +201,7 @@ class StageResult:
             diagnostic_codes=codes,
             year=year,
             offset_years=offset,
+            requirements_by_part=by_part,
         )
         object.__setattr__(
             self, "_json", json.dumps(data, sort_keys=True, allow_nan=False)

@@ -359,6 +359,43 @@ year or different step years.
 Steps without years all happen at the start of the period. Each row is then
 one state held for the whole period, as before.
 
+## Carbon and cost in one call
+
+`assess_pathway` runs the carbon and the cost assessment on the same basis and
+gives one row per step:
+
+```python
+from epsm_lca import assess_pathway
+
+cost = CostSettings.from_catalogue(catalogue, **settings.cost_basis(),
+                                   carrier_prices=prices, discount_rate=0.03)
+result = assess_pathway(building, settings, cost, energy=energy)
+for row in result.table():
+    print(row["step"], row["year"], row["total_kgco2e"], row["global_cost"])
+```
+
+Each row has the step's `year`, carbon by module group (`A1-A5`, `C`, `B4`,
+`B6`, `total`, `savings` and the carbon payback), and for cost the investment,
+its present value, the operating and replacement present values, the residual
+value, `global_cost` and both paybacks. `row.coverage` marks every part of the
+row as `covered`, `excluded` or `incomplete`, with the reasons:
+
+| Part | Excluded when |
+|---|---|
+| `materials` | never |
+| `replacements` | `include_replacements=False` |
+| `existing_components` | no `existing` is given |
+| `energy` | `include_energy=False` |
+| `end_of_life` | always: final demolition is not assessed |
+| `investment`, `operating_cost`, `replacement_cost` | no cost settings, or replacements are not counted |
+
+A value that cannot be completed is `None`, never zero, and its part says what
+is missing. Cost settings that count another period, other step years or other
+replacements than the carbon settings are refused; build them with
+`**settings.cost_basis()`. `result.carbon` and `result.cost` are the full
+results for contributions, cost lines and saving. `row.to_dict()` keeps the same
+keys between releases.
+
 ## Coverage and sensitivity
 
 A complete report says every selected factor was found; it does not say what
