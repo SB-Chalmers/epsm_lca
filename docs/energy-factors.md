@@ -84,7 +84,7 @@ for example a grid that decarbonises or a scenario of energy prices. Year 1 is t
 first year of the period, and a partial last year counts for its share.
 
 ```python
-from epsm_lca import FactorTrajectory
+from epsm_lca.profiles import FactorTrajectory
 
 grid = FactorTrajectory.from_values(
     [0.10 - 0.002 * year for year in range(30)], "kgCO2e/kWh", "Scenario source"

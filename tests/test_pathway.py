@@ -14,11 +14,11 @@ from test_renovation_cost import library  # noqa: F401
 from epsm_lca import (
     AssessmentSettings,
     CostSettings,
-    ServiceLife,
     assess_pathway,
     assess_renovation,
     assess_renovation_cost,
 )
+from epsm_lca.replacement import ServiceLife
 
 
 def test_rows_split_carbon_by_module_group(case):  # noqa: F811

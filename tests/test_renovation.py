@@ -18,10 +18,10 @@ from epsm_data.domain import BuildingElement as Role
 from epsm_lca import (
     AnnualEnergy,
     AssessmentSettings,
-    FactorTrajectory,
     RenovationResult,
     assess_renovation,
 )
+from epsm_lca.profiles import FactorTrajectory
 
 
 @pytest.fixture
@@ -508,7 +508,7 @@ needs_installing_measures = pytest.mark.skipif(
 
 @needs_installing_measures
 def test_replacements_repeat_installation_and_removal_within_the_period(case):
-    from epsm_lca import ServiceLife
+    from epsm_lca.replacement import ServiceLife
 
     _, _, _, _, two, settings, energy = case
     lives = {
@@ -541,7 +541,7 @@ def test_replacements_repeat_installation_and_removal_within_the_period(case):
 
 @needs_installing_measures
 def test_carbon_payback_can_count_replacements_in_their_year(case):
-    from epsm_lca import ServiceLife
+    from epsm_lca.replacement import ServiceLife
 
     _, _, _, one, _, settings, energy = case
     energy = {step: energy[step] for step in (0, 1)}
@@ -580,7 +580,7 @@ def test_payback_with_replacements_needs_replacements_counted(case):
 
 @needs_installing_measures
 def test_replacements_need_service_lives_and_skip_removed_work(case):
-    from epsm_lca import ServiceLife
+    from epsm_lca.replacement import ServiceLife
 
     baseline, windows, insulation, _, _, settings, _ = case
     unknown = replace(settings, include_replacements=True, include_energy=False)

@@ -214,7 +214,7 @@ catalogue's `service_life_years` for the measures on the building, and
 `CostSettings.from_catalogue` does the same for costs.
 
 ```python
-from epsm_lca import ServiceLife
+from epsm_lca.replacement import ServiceLife
 
 settings = AssessmentSettings(
     30,
@@ -259,7 +259,9 @@ renovate. To count that in the baseline and in every package, describe the
 existing components:
 
 ```python
-from epsm_lca import ComponentPrice, ExistingComponents, ServiceLife
+from epsm_lca import ExistingComponents
+from epsm_lca.cost import ComponentPrice
+from epsm_lca.replacement import ServiceLife
 
 existing = ExistingComponents(
     {"window": ServiceLife(40, "Your source")},
@@ -298,7 +300,7 @@ yearly factors and prices:
 
 ```python
 from epsm_data.lifecycle import load_carrier_scenarios, load_service_lives
-from epsm_lca import FactorTrajectory
+from epsm_lca.profiles import FactorTrajectory
 
 existing = ExistingComponents.from_data(load_service_lives(), construction_year=1975)
 grid = load_carrier_scenarios().get("electricity", "climate_factor", "constant")

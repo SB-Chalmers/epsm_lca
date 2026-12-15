@@ -21,13 +21,12 @@ from epsm_lca import (
     AnnualEnergy,
     AssessmentSettings,
     CostSettings,
-    FactorProfile,
-    FactorTrajectory,
     RenovationResult,
-    ServiceLife,
     assess_renovation,
     assess_renovation_cost,
 )
+from epsm_lca.profiles import FactorProfile, FactorTrajectory
+from epsm_lca.replacement import ServiceLife
 
 core_dates_steps = any(f.name == "year" for f in fields(RenovationStage))
 
