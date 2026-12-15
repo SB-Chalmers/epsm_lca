@@ -1,5 +1,9 @@
 # Unreleased
 
+Carbon, cost and pathway results share one shape: `table()`, `to_dataframe()`,
+`plot()` and `export(path)` to `.csv`, `.xlsx` or `.json`. Their printed form
+suggests the next step. A new `tables` extra installs pandas and openpyxl. (#52)
+
 Data's carrier scenarios (constant and the four Energimyndigheten long-term
 scenarios) are checked end to end through B6 and operating cost, and the guide
 names them. (#44)

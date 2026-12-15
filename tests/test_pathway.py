@@ -3,6 +3,7 @@
 # License: See LICENSE at the project root.
 """One call for carbon and cost, with every part of a row marked."""
 
+import importlib.util
 from dataclasses import replace
 
 import pytest
@@ -51,7 +52,7 @@ def test_rows_split_carbon_by_module_group(case):  # noqa: F811
     flat = result.table()[2]
     assert flat["B6_kgco2e"] == insulation.carbon["B6"]
     assert flat["energy_coverage"] == "covered"
-    assert "use .table()" in repr(result)
+    assert "try .table()" in repr(result)
 
 
 @needs_installing_measures
@@ -142,3 +143,35 @@ def test_pathway_plots_either_side(case):  # noqa: F811
         result.plot("cost")
     with pytest.raises(ValueError, match="'carbon' or 'cost'"):
         result.plot("energy")
+
+
+def test_results_share_the_table_dataframe_and_export_shape(tmp_path):
+    import csv
+    import json
+
+    from epsm_lca import RenovationCostResult
+
+    result = RenovationCostResult((), "SEK")
+    assert "try .table()" in repr(result)
+    written = result.export(tmp_path / "cost.csv")
+    assert written == (tmp_path / "cost.csv").resolve()
+    with written.open(encoding="utf-8", newline="") as stream:
+        (row,) = csv.DictReader(stream)
+    assert row["global_cost"] == "" and row["requirements"].startswith("Energy for")
+    with pytest.raises(FileExistsError, match="overwrite=True"):
+        result.export(written)
+    result.export(written, overwrite=True)
+    saved = json.loads(result.export(tmp_path / "cost.json").read_text("utf-8"))
+    assert saved["format"] == "epsm-lca-table-1" and saved["rows"] == result.table()
+    with pytest.raises(ValueError, match=".csv, .xlsx or .json"):
+        result.export(tmp_path / "cost.txt")
+    with pytest.raises(FileNotFoundError, match="Folder does not exist"):
+        result.export(tmp_path / "missing" / "cost.csv")
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["cost.csv", "cost.json"]
+    pandas = pytest.importorskip("pandas")
+    frame = result.to_dataframe()
+    assert list(frame.columns) == list(result.table()[0])
+    assert pandas.isna(frame.loc[0, "global_cost"])
+    if importlib.util.find_spec("openpyxl"):
+        sheet = pandas.read_excel(result.export(tmp_path / "cost.xlsx"))
+        assert list(sheet.columns) == list(frame.columns)

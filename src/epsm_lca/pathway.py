@@ -15,6 +15,7 @@ from dataclasses import dataclass
 
 from epsm_core import Building
 
+from ._tables import TableMethods
 from ._validation import finite_sum
 from .cost import CostSettings, RenovationCostResult, assess_renovation_cost
 from .energy import AnnualEnergy
@@ -99,7 +100,7 @@ class PathwayRow:
 
 
 @dataclass(frozen=True, repr=False)
-class PathwayResult:
+class PathwayResult(TableMethods):
     """One row per step of a package, with the full carbon and cost results.
 
     ``carbon`` is the ``RenovationResult`` and ``cost`` the
@@ -164,7 +165,7 @@ class PathwayResult:
         return (
             f"PathwayResult(steps={len(self.rows) - 1}, "
             f"status={'complete' if self.complete else 'incomplete'!r}); "
-            "use .table() for one record per step, .carbon and .cost for details"
+            'try .table(), .plot("carbon") or .export("pathway.csv")'
         )
 
 

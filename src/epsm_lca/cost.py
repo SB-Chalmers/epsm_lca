@@ -21,6 +21,7 @@ from epsm_core import Building
 from epsm_data import MEASURE_TYPES, CostEstimate
 
 from ._pathway import calendar_year, calendar_years, stage_schedule
+from ._tables import TableMethods
 from ._timeline import (
     discounted_payback,
     present_value,
@@ -400,7 +401,7 @@ class ReplacementCost:
 
 
 @dataclass(frozen=True)
-class RenovationCostResult:
+class RenovationCostResult(TableMethods):
     """Costs of every recorded renovation stage of one building."""
 
     stages: tuple[StageCost, ...]
@@ -411,6 +412,12 @@ class RenovationCostResult:
     price_escalation: float = 0.0
     period_years: float | None = None
     replacements: tuple[ReplacementCost, ...] = ()
+
+    def __repr__(self):
+        return (
+            f"RenovationCostResult(steps={len(self.stages)}, status={self.status!r}, "
+            f"currency={self.currency!r}); try .table() or .plot()"
+        )
 
     @property
     def priced_subtotal(self):
