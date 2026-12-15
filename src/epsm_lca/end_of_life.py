@@ -115,11 +115,21 @@ class EndOfLifeResult(TableMethods):
             "requirements": len(self.requirements),
         }
 
+    def plot(self, *, ax=None, show=False):
+        """Return a Matplotlib figure of the known impact per module, C1 to C4.
+
+        Requires the plot extra. A module with no known value is labelled
+        "Missing". No file is saved.
+        """
+        from .plotting import plot_end_of_life
+
+        return plot_end_of_life(self, ax=ax, show=show)
+
     def __repr__(self):
         status = "complete" if self.complete else "incomplete"
         return (
             f"EndOfLifeResult(status={status!r}, known_kgco2e={self.known_kgco2e:.0f}); "
-            "try .table() or .summary()"
+            "try .table() or .plot()"
         )
 
 
