@@ -161,7 +161,7 @@ def test_data_end_of_life_factors_complete_a_window_replacement():
         AssessmentSettings.from_building(renovated, end_of_life="CO2data", **choices)
 
 
-def test_a_declaration_with_whole_a5_counts_where_a51_is_asked():
+def test_a_declaration_with_whole_a5_counts_where_a51_is_asked(resolved_epds):
     from epsm_core import Building, Footprint, GeometrySpec, RoofSpec
     from epsm_core.measures import apply_candidates
     from epsm_data import RenovationCatalogue

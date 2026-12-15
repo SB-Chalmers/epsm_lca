@@ -157,7 +157,7 @@ def test_installed_products_are_assessed_from_boverket_by_mass(library):
     assert assess_renovation(child, without).stages[0].status == "incomplete"
 
 
-def test_pv_and_dhw_carbon_use_area_records_and_direct_factors(library):
+def test_pv_and_dhw_carbon_use_area_records_and_direct_factors(library, resolved_epds):
     renovations = RenovationCatalogue.load(library)
     base = building(library)
     pv = apply_candidates(base, renovations.get("install_pv.roof_south_15"))
@@ -197,8 +197,11 @@ def test_pv_and_dhw_carbon_use_area_records_and_direct_factors(library):
         include_energy=False,
     )
     area = base.effective_load_reference_area_m2
+    (fittings,) = renovations.get("reduce_dhw.low_flow_fittings").products
+    per_m2 = fittings.carbon_reference.modules["A1A3"]
+    assert per_m2 is not None  # resolved from the synthetic EPD values
     assert assess_renovation(dhw, settings).stages[0].material_kgco2e == pytest.approx(
-        0.2 * area
+        per_m2 * area
     )
     assert assess_renovation_cost(dhw, CostSettings.from_catalogue(renovations)).stages[
         0
@@ -377,7 +380,9 @@ def test_catalogue_service_lives_drive_replacement_counts(library):
         include_replacements=True,
     )
     assert settings.service_lives["upgrade_ventilation.ftx_080"].years == 25
-    assert settings.service_lives["insulate_wall.stone_wool_200"].years == 50
+    assert settings.service_lives["insulate_wall.stone_wool_200"].years == (
+        renovations.get("insulate_wall.stone_wool_200").service_life_years
+    )
     stage = assess_renovation(child, settings).stages[0]
     assert stage.complete
     by = dict(child.stages[0].installed_by)
@@ -403,28 +408,35 @@ def test_measures_are_bought_again_when_their_service_life_ends(library):
     baseline, after = result.replacements
     assert baseline.total == 0 and baseline.lines == ()
     stage = result.stages[0]
+    # Data 0.10 gives ETICS 40 years (BBSR 2017); earlier releases gave 50.
+    life = renovations.get("insulate_wall.stone_wool_200").service_life_years
+    assert life < 60 < 2 * life
     (line,) = after.lines
-    assert (line["year"], line["cost"]) == (50.0, pytest.approx(stage.total))
-    assert after.present_value == pytest.approx(stage.total / 1.03**50)
+    assert (line["year"], line["cost"]) == (life, pytest.approx(stage.total))
+    assert after.present_value == pytest.approx(stage.total / 1.03**life)
     assert result.summary()["replacement_cost_by_step"] == {0: 0.0, 1: after.total}
-    # The year-50 purchase has 40 of its 50 years left at year 60.
+    # The second purchase still has part of its life left at year 60.
+    share = (2 * life - 60) / life
     (left,) = after.residual_lines
-    assert (left["last_purchase_year"], left["remaining_life_years"]) == (50.0, 40.0)
-    assert left["residual"] == pytest.approx(0.8 * stage.total)
-    assert after.residual_value == pytest.approx(0.8 * stage.total / 1.03**60)
+    assert (left["last_purchase_year"], left["remaining_life_years"]) == (
+        life,
+        2 * life - 60,
+    )
+    assert left["residual"] == pytest.approx(share * stage.total)
+    assert after.residual_value == pytest.approx(share * stage.total / 1.03**60)
     assert result.summary()["residual_value_by_step"] == {
         0: 0.0,
         1: pytest.approx(after.residual_value),
     }
     short = CostSettings.from_catalogue(
-        renovations, period_years=40, include_replacements=True
+        renovations, period_years=life - 10, include_replacements=True
     )
     brief = assess_renovation_cost(child, short).replacements[1]
     assert brief.lines == ()
-    # Never replaced: 10 of 50 years are left, undiscounted at rate 0.
-    assert brief.residual_value == pytest.approx(0.2 * stage.total)
+    # Never replaced: 10 years of its life are left, undiscounted at rate 0.
+    assert brief.residual_value == pytest.approx(10 / life * stage.total)
     exact = CostSettings.from_catalogue(
-        renovations, period_years=50, include_replacements=True
+        renovations, period_years=life, include_replacements=True
     )
     assert assess_renovation_cost(child, exact).replacements[1].residual_value == 0.0
     unknown = CostSettings(

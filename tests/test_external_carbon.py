@@ -46,15 +46,19 @@ def office_building(catalogue):
 @pytest.mark.parametrize("with_catalogue", [False, True])
 @pytest.mark.parametrize("installation", ["A5", "A5.1"])
 def test_sand_proxy_survives_saved_building_and_keeps_missing_modules(
-    with_catalogue, installation
+    with_catalogue, installation, resolved_epds
 ):
     catalogue = Catalogue.load()
     building = restored(office_building(catalogue))
     sand = next(row for row in building.quantities() if row.material_id == SAND_ID)
+    # Data 0.10 resolves A1-A3 from the synthetic EPD values in conftest.py;
+    # earlier releases shipped the value.
+    sand_a1a3 = sand.material.carbon_reference.modules["A1A3"]
+    assert sand_a1a3 is not None and sand_a1a3 > 0
     assert sand.material.boverket_id is None
     assert sand.material.carbon_reference.identifier == TAGENE_ID
     assert dict(sand.material.carbon_reference.modules) == {
-        "A1A3": 0.002,
+        "A1A3": sand_a1a3,
         "A4": None,
         "A5": None,
     }
@@ -68,7 +72,7 @@ def test_sand_proxy_survives_saved_building_and_keeps_missing_modules(
     )
     factors = settings.material_factors[SAND_ID]
     assert set(factors) == {"A1A3"}
-    assert factors["A1A3"].value == pytest.approx(0.002)
+    assert factors["A1A3"].value == pytest.approx(sand_a1a3)
     assert factors["A1A3"].unit == "kg"
     source = factors["A1A3"].source
     assert TAGENE_ID in source and "proxy" in source.lower()
@@ -86,7 +90,7 @@ def test_sand_proxy_survives_saved_building_and_keeps_missing_modules(
     assert contributions and {row["module"] for row in contributions} == {"A1A3"}
     assert sum(row["gwp_kgco2e"] for row in contributions) == pytest.approx(
         sum(row.mass_kg for row in building.quantities() if row.material_id == SAND_ID)
-        * 0.002
+        * sand_a1a3
     )
 
 
@@ -146,18 +150,22 @@ def test_saved_external_reference_rejects_conflicting_source_metadata(
         building_factors(building)
 
 
-def test_source_id_only_reference_uses_explicitly_supplied_catalogue(monkeypatch):
+def test_source_id_only_reference_uses_explicitly_supplied_catalogue(
+    monkeypatch, resolved_epds
+):
     catalogue = Catalogue.load()
     building = office_building(catalogue)
     sand = next(row for row in building.quantities() if row.material_id == SAND_ID)
     row = replace(
         sand, material=None, factor_refs=(("carbon_reference_id", TAGENE_ID),)
     )
+    sand_a1a3 = sand.material.carbon_reference.modules["A1A3"]
+    assert sand_a1a3 is not None
     monkeypatch.setattr(building, "quantities", lambda: (row,))
     assert SAND_ID not in building_factors(building)
     factors = building_factors(building, catalogue=catalogue)[SAND_ID]
     assert set(factors) == {"A1A3"}
-    assert factors["A1A3"].value == pytest.approx(0.002)
+    assert factors["A1A3"].value == pytest.approx(sand_a1a3)
 
 
 def test_saved_reference_cannot_disagree_with_supplied_catalogue(monkeypatch):

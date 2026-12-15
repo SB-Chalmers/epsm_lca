@@ -232,18 +232,23 @@ def test_a_dated_stage_is_paid_and_discounted_from_its_year(library):  # noqa: F
         (200000 if year <= 8 else 120000) / 1.03**year for year in range(1, 61)
     )
     assert running.present_value == pytest.approx(present)
-    # Insulation fitted in 2035 lasts 50 years: bought again in year 58, with
-    # 48 of its 50 years left when the period ends.
+    # Insulation fitted in 2035 (year 8) is bought again when its catalogue
+    # service life ends, and part of that purchase is left when the period ends.
+    # Data 0.10 gives ETICS 40 years (BBSR 2017); earlier releases gave 50.
+    life = renovations.get("insulate_wall.stone_wool_200").service_life_years
+    again = 8 + life
+    assert again < 60 < again + life
+    left_years = again + life - 60
     replaced = result.replacements[1]
     (line,) = replaced.lines
-    assert (line["year"], line["calendar_year"]) == (58.0, 2085)
+    assert (line["year"], line["calendar_year"]) == (again, 2027 + again)
     (left,) = replaced.residual_lines
-    assert left["remaining_life_years"] == 48.0
+    assert left["remaining_life_years"] == left_years
     assert result.global_cost(1) == pytest.approx(
         stage.total / 1.03**8
         + present
-        + stage.total / 1.03**58
-        - 0.96 * stage.total / 1.03**60
+        + stage.total / 1.03**again
+        - left_years / life * stage.total / 1.03**60
     )
     # Nothing is saved before 2035; then 80 000 SEK a year repays the stage.
     assert result.simple_payback_years(1) == pytest.approx(8 + stage.total / 80000)
@@ -290,8 +295,10 @@ def test_carbon_and_cost_replace_work_in_the_same_years(library):  # noqa: F811
     assert (lcc.start_year, lcc.stage_years) == (2027, (2032,))
     carbon = assess_renovation(after, lca).stages[0]
     cost = assess_renovation_cost(after, lcc).replacements[1]
-    assert {c["year"] for c in carbon.contributions if c["module"] == "B4"} == {55.0}
-    assert {line["year"] for line in cost.lines} == {55.0}
+    # Stage in 2032 (year 5), bought again when its service life ends.
+    again = 5 + renovations.get("insulate_wall.stone_wool_200").service_life_years
+    assert {c["year"] for c in carbon.contributions if c["module"] == "B4"} == {again}
+    assert {line["year"] for line in cost.lines} == {again}
     moved = replace(lcc, stage_years=(2035,))
     assert moved.check_basis(lca) == ["stage_years: LCC (2035,), LCA (2032,)"]
 
