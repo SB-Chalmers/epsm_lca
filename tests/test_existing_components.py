@@ -17,14 +17,14 @@ from test_renovation_cost import library  # noqa: F401
 
 from epsm_lca import (
     AssessmentSettings,
-    ComponentPrice,
     CostSettings,
     ExistingComponents,
     RenovationResult,
-    ServiceLife,
     assess_renovation,
     assess_renovation_cost,
 )
+from epsm_lca.cost import ComponentPrice
+from epsm_lca.replacement import ServiceLife
 
 
 def windows(years=40, **choices):
@@ -274,7 +274,7 @@ def test_carbon_and_cost_share_the_existing_component_schedule(library):  # noqa
 
 
 def test_a_data_carrier_scenario_becomes_a_yearly_trajectory():
-    from epsm_lca import FactorTrajectory
+    from epsm_lca.profiles import FactorTrajectory
 
     asked = []
 

@@ -13,11 +13,11 @@ from test_renovation_cost import library  # noqa: F401
 from epsm_lca import (
     AssessmentSettings,
     CostSettings,
-    ServiceLife,
     assess_pathway,
     assess_renovation,
     assess_renovation_cost,
 )
+from epsm_lca.replacement import ServiceLife
 
 
 def test_rows_split_carbon_by_module_group(case):  # noqa: F811
@@ -51,7 +51,7 @@ def test_rows_split_carbon_by_module_group(case):  # noqa: F811
     flat = result.table()[2]
     assert flat["B6_kgco2e"] == insulation.carbon["B6"]
     assert flat["energy_coverage"] == "covered"
-    assert "use .table()" in repr(result)
+    assert "try .table()" in repr(result)
 
 
 @needs_installing_measures
@@ -130,3 +130,57 @@ def test_carbon_and_cost_come_from_one_call_on_one_basis(library):  # noqa: F811
         assess_pathway(after, lca, replace(lcc, period_years=50, carrier_prices={}))
     with pytest.raises(ValueError, match="stage_years"):
         assess_pathway(after, lca, replace(lcc, stage_years=(2030,)))
+
+
+def test_every_result_has_the_shared_results_shape(case, tmp_path):  # noqa: F811
+    import json
+
+    pytest.importorskip("pandas")
+    pytest.importorskip("matplotlib")
+    *_, two, settings, energy = case
+    dated = replace(settings, start_year=2027, stage_years=(2027, 2035))
+    partial = {step: energy[step] for step in (0, 1)}
+    lcc = CostSettings({}, **dated.cost_basis())
+    result = assess_pathway(two, dated, lcc, energy=partial)
+    carbon, cost = result.carbon, result.cost
+    step = carbon.to_dict()["stages"][0]
+    from epsm_lca import LCAResult
+
+    single = LCAResult("complete", 10, 20, 30)
+    for item in (result, carbon, cost, single):
+        frame = item.to_dataframe()
+        assert len(item.table()) >= 1 and frame is not None
+        text = repr(item)
+        assert (
+            len(text) <= 160 and "\n" not in text and ("try" in text or "see" in text)
+        )
+        for name in ("out.csv", "out.xlsx", "out.json"):
+            folder = tmp_path / type(item).__name__
+            folder.mkdir(exist_ok=True)
+            written = item.export(folder / name)
+            assert written.is_file() and len(list(folder.iterdir())) <= 3
+        with pytest.raises(FileExistsError):
+            item.export(folder / "out.csv")
+        item.export(folder / "out.csv", overwrite=True)
+        with pytest.raises(ValueError, match="csv"):
+            item.export(folder / "out.txt")
+        assert json.loads((folder / "out.json").read_text(encoding="utf-8"))
+        assert item.plot().axes
+        with pytest.raises(ValueError, match="kind"):
+            item.plot("other")
+    assert result.plot("cost").axes and step["step"] == 1
+
+    rows = result.to_dataframe()
+    assert list(rows["step"]) == [0, 1, 2]
+    assert rows["total_kgco2e"].isna()[2]  # energy for step 2 is missing, not zero
+    assert rows["energy_coverage"][2] == "incomplete"
+    assert carbon.to_dataframe()["measure_ids"][1] == "windows"
+
+    costs = cost.table()
+    assert [row["step"] for row in costs] == [0, 1, 2]
+    assert costs[1]["status"] == "incomplete" and costs[1]["requirements"]
+    assert costs[1]["investment"] is None and costs[0]["investment"] == 0
+    assert "see .table()" in repr(cost)
+
+    with pytest.raises(ValueError, match="without cost settings"):
+        assess_pathway(two, dated, energy=energy).plot("cost")

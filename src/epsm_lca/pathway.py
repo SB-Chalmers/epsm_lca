@@ -139,6 +139,53 @@ class PathwayResult:
             for row in self.rows
         ]
 
+    def to_dataframe(self):
+        """Return the ``table()`` rows as a pandas DataFrame, one row per step.
+
+        Carbon columns end in ``_kgco2e``; cost columns are in the ``currency``
+        column's currency; each part has a ``<part>_coverage`` column with
+        ``covered``, ``excluded`` or ``incomplete``. A missing value is empty,
+        never zero. Needs pandas.
+        """
+        from .io import dataframe
+
+        return dataframe(self.table())
+
+    def plot(self, kind: str = "carbon", *, ax=None):
+        """Return a Matplotlib figure of carbon or cost by step.
+
+        Parameters
+        ----------
+        kind : {'carbon', 'cost'}, optional
+            ``'carbon'`` draws ``self.carbon.plot()``; ``'cost'`` draws
+            ``self.cost.plot()`` and needs cost settings.
+        ax : matplotlib.axes.Axes, optional
+            Use an existing axis without clearing its contents.
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+            The figure; nothing is shown or saved. Requires the plot extra.
+        """
+        if kind == "carbon":
+            return self.carbon.plot(ax=ax)
+        if kind != "cost":
+            raise ValueError(f"kind is 'carbon' or 'cost'; got {kind!r}")
+        if self.cost is None:
+            raise ValueError("This pathway was assessed without cost settings")
+        return self.cost.plot(ax=ax)
+
+    def export(self, path, *, overwrite: bool = False):
+        """Write the rows to a ``.csv``, ``.xlsx`` or ``.json`` file.
+
+        CSV and Excel hold the ``to_dataframe()`` table and JSON holds
+        ``to_dict()``. An existing file is refused unless ``overwrite=True``.
+        See ``epsm_lca.io.export_result``.
+        """
+        from .io import export_result
+
+        return export_result(self, path, overwrite=overwrite)
+
     def to_dict(self) -> dict:
         return {
             "format": "epsm-lca-pathway/1",
@@ -148,8 +195,8 @@ class PathwayResult:
     def __repr__(self):
         return (
             f"PathwayResult(steps={len(self.rows) - 1}, "
-            f"status={'complete' if self.complete else 'incomplete'!r}); "
-            "use .table() for one record per step, .carbon and .cost for details"
+            f"status={'complete' if self.complete else 'incomplete'!r}; "
+            "try .table(), .plot('carbon') or .export('pathway.xlsx'))"
         )
 
 

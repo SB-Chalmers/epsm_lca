@@ -1,5 +1,33 @@
 # Unreleased
 
+Every result now has the same four methods as the other EPSM packages:
+`.table()`, `.to_dataframe()`, `.plot(kind)` and `.export(path)`. This covers
+`RenovationResult`, `PathwayResult`, `RenovationCostResult` and `LCAResult`.
+`export` writes `.csv`, `.xlsx` or `.json`, refuses to replace an existing file
+unless `overwrite=True`, and never leaves a partial file. Tables need pandas and
+plots need the `plot` extra. A value that could not be calculated stays empty,
+never zero. `RenovationCostResult.table()` gives one row per step with
+investment, operating cost, replacements, global cost and paybacks. Printing a
+result now ends with a suggested next step. (#78)
+
+## Renamed or removed
+
+The top level of `epsm_lca` is now a short list: `assess`, `assess_renovation`,
+`assess_renovation_cost`, `assess_pathway`, `AssessmentSettings`, `CostSettings`,
+`AnnualEnergy`, `ExistingComponents`, `LCAResult`, `RenovationResult`,
+`RenovationCostResult` and `PathwayResult`. The other names are imported from
+their modules. The objects are the same; only the import line changes. There
+are no deprecated aliases. (#79)
+
+| Old name | Replacement |
+| --- | --- |
+| `epsm_lca.ComponentPrice`, `epsm_lca.OperatingCost`, `epsm_lca.StageCost`, `epsm_lca.ReplacementCost` | `epsm_lca.cost.<name>` |
+| `epsm_lca.FactorProfile`, `epsm_lca.FactorTrajectory` | `epsm_lca.profiles.<name>` |
+| `epsm_lca.StageResult` | `epsm_lca.renovation_result.StageResult` |
+| `epsm_lca.PathwayRow` | `epsm_lca.pathway.PathwayRow` |
+| `epsm_lca.ServiceLife` | `epsm_lca.replacement.ServiceLife` |
+| `epsm_lca.export_credit` | `epsm_lca.assessment.export_credit` |
+
 `assess_pathway(building, settings, cost_settings, energy=)` gives carbon and
 cost in one call: one row per step with its year, carbon by module group,
 investment, global cost and paybacks. Every part of a row is marked covered,

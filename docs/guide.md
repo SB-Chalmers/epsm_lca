@@ -207,7 +207,7 @@ catalogue's `service_life_years` for the measures on the building, and
 `CostSettings.from_catalogue` does the same for costs.
 
 ```python
-from epsm_lca import ServiceLife
+from epsm_lca.replacement import ServiceLife
 
 settings = AssessmentSettings(
     30,
@@ -252,7 +252,9 @@ renovate. To count that in the baseline and in every package, describe the
 existing components:
 
 ```python
-from epsm_lca import ComponentPrice, ExistingComponents, ServiceLife
+from epsm_lca import ExistingComponents
+from epsm_lca.cost import ComponentPrice
+from epsm_lca.replacement import ServiceLife
 
 existing = ExistingComponents(
     {"window": ServiceLife(40, "Your source")},
@@ -291,7 +293,7 @@ yearly factors and prices:
 
 ```python
 from epsm_data.lifecycle import load_carrier_scenarios, load_service_lives
-from epsm_lca import FactorTrajectory
+from epsm_lca.profiles import FactorTrajectory
 
 existing = ExistingComponents.from_data(load_service_lives(), construction_year=1975)
 grid = load_carrier_scenarios().get("electricity", "climate_factor", "constant")
@@ -440,6 +442,16 @@ report.save("renovation.json")
 restored = type(report).load("renovation.json")
 figure = report.plot()  # Requires the plot or examples extra.
 figure.savefig("renovation.svg")
+```
+
+Every result (`RenovationResult`, `PathwayResult`, `RenovationCostResult` and
+`LCAResult`) has the same four methods:
+
+```python
+report.table()                    # one record per step, for reading
+report.to_dataframe()             # the same rows as a pandas DataFrame
+report.plot("carbon")             # a Matplotlib figure; "cost" on cost results
+report.export("renovation.xlsx")  # also .csv and .json; refuses to overwrite
 ```
 
 Saving writes UTF-8 JSON and refuses an existing file unless `overwrite=True`.

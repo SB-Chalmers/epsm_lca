@@ -550,6 +550,29 @@ class RenovationResult:
             for row in (data["baseline"], *data["stages"])
         ]
 
+    def to_dataframe(self):
+        """Return the ``table()`` rows as a pandas DataFrame, one row per state.
+
+        Impacts are in kg CO2e and unrounded. ``measure_ids`` and
+        ``requirements`` are joined with ``"; "``. A missing value is empty,
+        never zero, and ``status`` and ``requirements`` say why. Needs pandas.
+        """
+        from .io import dataframe
+
+        return dataframe(self.table())
+
+    def export(self, path: str | Path, *, overwrite: bool = False) -> Path:
+        """Write the result to a ``.csv``, ``.xlsx`` or ``.json`` file.
+
+        CSV and Excel hold the ``to_dataframe()`` table. JSON holds
+        ``to_dict()``, the same content as ``save``, which ``load`` reads back.
+        An existing file is refused unless ``overwrite=True``. See
+        ``epsm_lca.io.export_result``.
+        """
+        from .io import export_result
+
+        return export_result(self, path, overwrite=overwrite)
+
     def coverage(self) -> list[dict]:
         """Factor coverage and source mix per step, in independent records.
 
@@ -682,7 +705,7 @@ class RenovationResult:
 
         return load_report(path)
 
-    def plot(self, *, ax=None, show: bool = False):
+    def plot(self, kind: str = "carbon", *, ax=None, show: bool = False):
         """Return a Matplotlib figure comparing materials and energy by step.
 
         Requires the plot extra. Missing totals stay visible as gaps with labels;
@@ -690,6 +713,8 @@ class RenovationResult:
 
         Parameters
         ----------
+        kind : {'carbon'}, optional
+            The only plot of this result.
         ax : matplotlib.axes.Axes, optional
             Use an existing axis without clearing its contents.
         show : bool, optional
@@ -708,10 +733,16 @@ class RenovationResult:
         """
         from .plotting import plot_report
 
+        if kind != "carbon":
+            raise ValueError(f"kind is 'carbon'; got {kind!r}")
         return plot_report(self, ax=ax, show=show)
 
     def __repr__(self) -> str:
         s = self.summary()
-        return f"RenovationResult(steps={s['step_count']}, status={s['status']!r}, final_kgco2e={s['final_total_kgco2e']!r})"
+        hint = "try .table() or .plot()" if self.complete else "see .coverage()"
+        return (
+            f"RenovationResult(steps={s['step_count']}, status={s['status']!r}, "
+            f"final_kgco2e={s['final_total_kgco2e']!r}; {hint})"
+        )
 
     __str__ = __repr__

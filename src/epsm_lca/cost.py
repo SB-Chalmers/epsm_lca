@@ -563,6 +563,132 @@ class RenovationCostResult:
             escalation=self.price_escalation,
         )
 
+    def __repr__(self):
+        hint = (
+            "try .table() or .plot()" if self.status == "complete" else "see .table()"
+        )
+        total = None if self.total is None else round(self.total)
+        return (
+            f"RenovationCostResult(steps={len(self.stages)}, status={self.status!r}, "
+            f"total={total!r}, currency={self.currency[:8]!r}; {hint})"
+        )
+
+    __str__ = __repr__
+
+    def table(self) -> list[dict]:
+        """Return one row per state: 0 is the baseline, n the pathway through step n.
+
+        Money is in ``currency``. ``investment`` is the cost of the steps so
+        far and ``global_cost`` adds the present value of energy and
+        replacements less the residual value. A value that could not be
+        calculated is None, never zero, and ``requirements`` says why.
+        """
+        running = {o.step: o for o in self.operating}
+        replaced = {r.step: r for r in self.replacements}
+        stages = {s.step: s for s in self.stages}
+        rows = []
+        for step in sorted({0, *stages, *running, *replaced}):
+            parts = [
+                part
+                for part in (
+                    *(s for s in self.stages if s.step <= step),
+                    running.get(step),
+                    replaced.get(step),
+                )
+                if part is not None
+            ]
+            energy, again = running.get(step), replaced.get(step)
+            rows.append(
+                {
+                    "step": step,
+                    "year": stages[step].year if step in stages else None,
+                    "measure_ids": list(stages[step].measure_ids)
+                    if step in stages
+                    else [],
+                    "currency": self.currency,
+                    "investment": self.investment_so_far(step),
+                    "investment_present_value": self.investment_present_value(step),
+                    "operating_cost_per_year": None
+                    if energy is None
+                    else energy.annual,
+                    "operating_present_value": None
+                    if energy is None
+                    else energy.present_value,
+                    "replacement_present_value": None
+                    if again is None
+                    else again.present_value,
+                    "residual_value": None if again is None else again.residual_value,
+                    "global_cost": self.global_cost(step) if energy else None,
+                    "simple_payback_years": self.simple_payback_years(step)
+                    if step in stages
+                    else None,
+                    "discounted_payback_years": self.discounted_payback_years(step)
+                    if step in stages
+                    else None,
+                    "status": "complete"
+                    if all(part.status == "complete" for part in parts)
+                    else "incomplete",
+                    "requirements": [
+                        gap for part in parts for gap in part.requirements
+                    ],
+                }
+            )
+        return rows
+
+    def to_dataframe(self):
+        """Return the ``table()`` rows as a pandas DataFrame, one row per state.
+
+        ``measure_ids`` and ``requirements`` are joined with ``"; "``. Needs
+        pandas.
+        """
+        from .io import dataframe
+
+        return dataframe(self.table())
+
+    def plot(self, kind="cost", *, ax=None):
+        """Return a Matplotlib figure of investment and global cost by step.
+
+        Parameters
+        ----------
+        kind : {'cost'}, optional
+            The only plot of this result.
+        ax : matplotlib.axes.Axes, optional
+            Use an existing axis without clearing its contents.
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+            The figure; nothing is shown or saved. A missing value has no bar
+            and is labelled. Requires the plot extra.
+        """
+        from .plotting import plot_totals
+
+        if kind != "cost":
+            raise ValueError(f"kind is 'cost'; got {kind!r}")
+        rows = self.table()
+        return plot_totals(
+            [
+                ("Investment so far", [row["investment"] for row in rows]),
+                ("Global cost", [row["global_cost"] for row in rows]),
+            ],
+            f"Cost, {self.currency}",
+            ax=ax,
+            names=[
+                "Baseline" if not row["step"] else f"Step {row['step']}" for row in rows
+            ],
+        )
+
+    def export(self, path, *, overwrite=False):
+        """Write the result to a ``.csv``, ``.xlsx`` or ``.json`` file.
+
+        CSV and Excel hold the ``to_dataframe()`` table and JSON holds
+        ``to_dict()``. An existing file is refused unless ``overwrite=True``.
+        See ``epsm_lca.io.export_result``.
+        """
+        from .io import export_result
+
+        return export_result(self, path, overwrite=overwrite)
+
     def summary(self):
         return {
             "currency": self.currency,

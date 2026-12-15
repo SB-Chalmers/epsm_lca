@@ -29,7 +29,7 @@ Results
 .. autoclass:: epsm_lca.RenovationResult
    :members: baseline, stages, settings, complete, table, summary, quantities, save, load, plot, to_dict, from_dict
 
-.. autoclass:: epsm_lca.StageResult
+.. autoclass:: epsm_lca.renovation_result.StageResult
    :members: complete, summary, quantities, to_dict, from_dict
 
 Staged packages, existing components and cost
@@ -40,7 +40,7 @@ Staged packages, existing components and cost
 .. autoclass:: epsm_lca.PathwayResult
    :members: baseline, stages, complete, table, to_dict
 
-.. autoclass:: epsm_lca.PathwayRow
+.. autoclass:: epsm_lca.pathway.PathwayRow
    :members: to_dict
 
 .. autoclass:: epsm_lca.ExistingComponents
@@ -51,7 +51,7 @@ Staged packages, existing components and cost
 .. autoclass:: epsm_lca.CostSettings
    :members: from_catalogue, check_basis
 
-.. autoclass:: epsm_lca.ComponentPrice
+.. autoclass:: epsm_lca.cost.ComponentPrice
 
 Existing EPSM integration
 -------------------------

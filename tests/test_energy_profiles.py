@@ -11,12 +11,11 @@ from epsm_lca import (
     AnnualEnergy,
     AssessmentSettings,
     CostSettings,
-    FactorProfile,
-    FactorTrajectory,
     RenovationResult,
     assess_renovation,
     assess_renovation_cost,
 )
+from epsm_lca.profiles import FactorProfile, FactorTrajectory
 
 UNIT = "kgCO2e/kWh"
 WEEKDAY = [0.04] * 7 + [0.08] * 15 + [0.04] * 2
@@ -170,7 +169,7 @@ def test_core_delivered_energy_feeds_b6_export_credit_and_revenue():
 
     from epsm_core.delivered import delivered_energy
 
-    from epsm_lca import export_credit
+    from epsm_lca.assessment import export_credit
 
     building = Building(preset="illustrative-reference")
     generation = [2.0 if 8 <= h % 24 < 17 else 0.0 for h in range(8760)]

@@ -188,12 +188,79 @@ class LCAResult:
         }
 
     def __repr__(self) -> str:
+        hint = "try .table()" if self.status == "complete" else "see .requirements"
         return (
             f"LCAResult(status={self.status!r}, total_kgco2e={self.total_gwp_kgco2e!r}, "
-            f"requirements={len(self.requirements)}, contributions={self._contribution_count})"
+            f"requirements={len(self.requirements)}, "
+            f"contributions={self._contribution_count}; {hint})"
         )
 
     __str__ = __repr__
+
+    def table(self) -> list[dict]:
+        """Return the totals as one row; impacts are in kg CO2e.
+
+        A total that could not be calculated is None, never zero, and
+        ``requirements`` says why. No file is read or written.
+        """
+        return [
+            {
+                "status": self.status,
+                "material_gwp_kgco2e": self.material_gwp_kgco2e,
+                "operational_gwp_kgco2e": self.operational_gwp_kgco2e,
+                "total_gwp_kgco2e": self.total_gwp_kgco2e,
+                "include_energy": self.include_energy,
+                "requirements": list(self.requirements),
+            }
+        ]
+
+    def to_dataframe(self):
+        """Return every known contribution as a pandas DataFrame, one row each.
+
+        The columns are those the contributions carry, such as ``module``,
+        ``quantity``, ``unit``, ``factor_value``, ``gwp_kgco2e`` and ``source``.
+        Needs pandas.
+        """
+        from .io import dataframe
+
+        return dataframe(self.contributions)
+
+    def plot(self, kind: str = "carbon", *, ax=None):
+        """Return a Matplotlib figure of the material and energy totals.
+
+        Parameters
+        ----------
+        kind : {'carbon'}, optional
+            The only plot of this result.
+        ax : matplotlib.axes.Axes, optional
+            Use an existing axis without clearing its contents.
+
+        Returns
+        -------
+        matplotlib.figure.Figure
+            The figure; nothing is shown or saved. A missing total has no bar
+            and is labelled, and excluded energy is left out. Requires the
+            plot extra.
+        """
+        from .plotting import plot_totals
+
+        if kind != "carbon":
+            raise ValueError(f"kind is 'carbon'; got {kind!r}")
+        parts = [("Materials", self.material_gwp_kgco2e)]
+        if self.include_energy:
+            parts.append(("Energy", self.operational_gwp_kgco2e))
+        return plot_totals(parts, "Climate impact, kg CO2e", ax=ax)
+
+    def export(self, path, *, overwrite: bool = False):
+        """Write the result to a ``.csv``, ``.xlsx`` or ``.json`` file.
+
+        CSV and Excel hold the contributions of ``to_dataframe()``. JSON holds
+        ``to_dict()``, which ``from_dict`` reads back. An existing file is
+        refused unless ``overwrite=True``. See ``epsm_lca.io.export_result``.
+        """
+        from .io import export_result
+
+        return export_result(self, path, overwrite=overwrite)
 
     def to_dict(self) -> dict:
         """Return the versioned portable assessment with independent evidence."""

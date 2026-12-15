@@ -85,3 +85,62 @@ def plot_report(report, *, ax=None, show=False):
         if show:
             plt.show()
         return figure
+
+
+def plot_totals(parts, label, *, ax=None, names=None):
+    """Return a figure with one bar per named value; a missing value is labelled.
+
+    ``parts`` is a sequence of ``(name, value)`` pairs, or of ``(name, values)``
+    with one value per entry of ``names`` to draw grouped bars.
+    """
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise ImportError(
+            "Plotting requires: python -m pip install 'epsm_lca[plot]'"
+        ) from error
+    colors = ("#E69F00", "#0072B2", "#009E73", "#CC79A7", "#56B4E9")
+    with plt.rc_context(
+        {
+            "axes.facecolor": "white",
+            "figure.facecolor": "white",
+            "text.color": "#1F2937",
+            "axes.labelcolor": "#1F2937",
+            "font.family": "sans-serif",
+        }
+    ):
+        if ax is None:
+            figure, ax = plt.subplots(figsize=(6, 4.5))
+            plt.close(figure)
+        else:
+            figure = ax.figure
+        if names is None:
+            names, parts = [name for name, _ in parts], [("", [v for _, v in parts])]
+        width = 0.8 / len(parts)
+        for index, (series, values) in enumerate(parts):
+            offset = (index - (len(parts) - 1) / 2) * width
+            known = [(i, v) for i, v in enumerate(values) if v is not None]
+            ax.bar(
+                [i + offset for i, _ in known],
+                [v for _, v in known],
+                width * 0.9,
+                label=series or None,
+                color=colors[index % len(colors)],
+            )
+            for i, value in enumerate(values):
+                if value is None:
+                    ax.annotate(
+                        "Missing",
+                        (i + offset, 0),
+                        rotation=90,
+                        color="#6B7280",
+                        va="bottom",
+                        ha="center",
+                    )
+        ax.set_xticks(range(len(names)), names)
+        ax.set_ylabel(label)
+        ax.axhline(0, color="#1F2937", linewidth=0.8)
+        if len(parts) > 1:
+            ax.legend(frameon=False)
+        figure.tight_layout()
+    return figure

@@ -199,7 +199,8 @@ def test_pv_and_dhw_carbon_use_area_records_and_direct_factors(library):
 def test_simple_cost_payback_divides_investment_by_operating_saving():
     from types import MappingProxyType
 
-    from epsm_lca import OperatingCost, RenovationCostResult, StageCost
+    from epsm_lca import RenovationCostResult
+    from epsm_lca.cost import OperatingCost, StageCost
 
     def stage(step, total):
         return StageCost(
@@ -238,7 +239,8 @@ def test_simple_cost_payback_divides_investment_by_operating_saving():
 def test_global_cost_and_discounted_payback_are_checkable_by_hand():
     from types import MappingProxyType
 
-    from epsm_lca import OperatingCost, RenovationCostResult, StageCost
+    from epsm_lca import RenovationCostResult
+    from epsm_lca.cost import OperatingCost, StageCost
 
     stage = StageCost(
         1,
@@ -271,7 +273,7 @@ def test_global_cost_and_discounted_payback_are_checkable_by_hand():
     assert result.global_cost(0) == 600.0
     assert result.global_cost(1) == 650.0  # 250 invested + 400 operating
     assert result.discounted_payback_years(1) == pytest.approx(2.5)
-    from epsm_lca import ReplacementCost
+    from epsm_lca.cost import ReplacementCost
 
     replaced = RenovationCostResult(
         (stage,),
@@ -309,7 +311,8 @@ def test_global_cost_and_discounted_payback_are_checkable_by_hand():
 def test_cost_payback_follows_yearly_operating_costs():
     from types import MappingProxyType
 
-    from epsm_lca import OperatingCost, RenovationCostResult, StageCost
+    from epsm_lca import RenovationCostResult
+    from epsm_lca.cost import OperatingCost, StageCost
 
     stage = StageCost(
         1,
