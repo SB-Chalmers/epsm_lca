@@ -38,7 +38,7 @@ model.
 | --- | --- |
 | Distribution / installation name | `epsm_lca` |
 | Python import | `epsm_lca` |
-| Version source | `src/epsm_lca/_version.py` |
+| Version source | `pyproject.toml`, kept equal to `src/epsm_lca/_version.py` by a test |
 | Maintainer / team | EPSM team, Chalmers University of Technology |
 | Contact / issue tracker | <https://github.com/SB-Chalmers/epsm_lca/issues> |
 | License / copyright | MIT; see [LICENSE](LICENSE). Copyright 2026 EPSM Development contributors. |

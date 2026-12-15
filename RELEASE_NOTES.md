@@ -1,5 +1,10 @@
 # Unreleased
 
+The package is ready for PyPI: the version is written in `pyproject.toml`, the
+metadata names authors, keywords and classifiers, and a `v*` tag builds the
+distributions and publishes them through trusted publishing. The citation file
+names Somanath and Hollberg. (#56, #53)
+
 `assess_end_of_life(building, settings)` gives the end of life (C1 to C4) of
 everything still in place, after all steps or after one of them, reported on
 its own: total, impact per module, one row per material and the share of the
