@@ -352,6 +352,27 @@ A kind without a price leaves the replacement cost and the global cost
 incomplete. `check_basis` reports when carbon and cost describe the existing
 components differently.
 
+### Pricing the removal of existing equipment
+
+A stage that takes out equipment, such as the boiler a heat pump replaces or the
+exhaust fan an air handling unit replaces, can pay for that work. Give a price per
+product ID of the removed installation, per unit of its quantity:
+
+```python
+cost = CostSettings.from_catalogue(
+    catalogue, **settings.cost_basis(),
+    removal_prices={"fan.exhaust_300": ComponentPrice(900.0, "item", "Your source")},
+)
+```
+
+The amount joins the stage's investment as labour, is discounted with the stage and
+is reported as `StageCost.removal`; its lines read "Remove ..." and are marked
+`removal`. State the prices in the settings' currency and at the price year of the
+estimates: `price_year=` does not move them. Removed equipment without an entry adds
+nothing and leaves no gap, because removing a window or a layer is already part of
+the work that replaces it. `epsm_data`'s cost model has removal prices for heat
+generators and ventilation units (`load_cost_model().removal_cost(...)`).
+
 ## End of life of what is still in place
 
 A renovation result counts the end of life (C1–C4) of the parts a step removes.

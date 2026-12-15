@@ -481,3 +481,47 @@ def test_catalogue_estimates_move_to_one_price_year_per_cost_centre(library):
     )
     with pytest.raises(ValueError, match="need a price_year"):
         CostSettings.from_catalogue(renovations, price_growth=0.02)
+
+
+def test_removal_of_existing_equipment_is_priced_in_the_stage(library):
+    measures = pytest.importorskip("epsm_core.measures")
+    if not hasattr(measures, "with_existing_equipment"):
+        pytest.skip("Core does not record existing equipment yet")
+    from epsm_lca.cost import ComponentPrice
+
+    renovations = RenovationCatalogue.load(library)
+    found = building(library)
+    found.hvac = found.hvac.with_changes(
+        airflow=found.hvac.airflow.model_dump()
+        | {"topology": "F", "mechanical_vent_l_s_m2": 0.35, "natural_exchange_ach": 0.0}
+    )
+    found = measures.with_existing_equipment(found, renovations)
+    fans = next(i for i in found.installations if i.product_id == "fan.exhaust_300")
+    child = apply_candidates(found, renovations.get("upgrade_ventilation.ftx_080"))
+    cost = renovations.get("upgrade_ventilation.ftx_080").cost
+    estimates = {} if cost is None else {"upgrade_ventilation.ftx_080": cost}
+    plain = assess_renovation_cost(child, CostSettings(estimates)).stages[0]
+    assert plain.removal == 0.0
+    priced = assess_renovation_cost(
+        child,
+        CostSettings(
+            estimates,
+            removal_prices={
+                "fan.exhaust_300": ComponentPrice(900.0, "item", "Teaching price"),
+                "not on the building": ComponentPrice(1.0, "kW", "Teaching price"),
+            },
+        ),
+    ).stages[0]
+    expected = 900.0 * fans.quantity
+    assert priced.removal == pytest.approx(expected)
+    assert priced.priced_subtotal == pytest.approx(plain.priced_subtotal + expected)
+    assert priced.by_category["labour"] == pytest.approx(
+        plain.by_category["labour"] + expected
+    )
+    assert dict(priced.by_measure) == dict(plain.by_measure)
+    line = next(line for line in priced.lines if line.get("removal"))
+    assert line["description"] == "Remove fan.exhaust_300"
+    assert priced.requirements == plain.requirements
+    assert priced.to_dict()["removal"] == pytest.approx(expected)
+    with pytest.raises(ValueError, match="removal_prices"):
+        CostSettings({}, removal_prices={"fan.exhaust_300": 900.0})

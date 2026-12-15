@@ -111,6 +111,14 @@ class CostSettings:
     again when their lives end, at their ``existing_prices`` entry by component
     kind. A kind without a price leaves the replacement cost incomplete.
 
+    ``removal_prices`` price the work of taking out equipment that a stage
+    removes, such as the boiler a heat pump replaces. A key is the product ID
+    of the removed installation and the rate is per unit of its quantity, in
+    the settings' currency and at the price year of the estimates. The amount
+    joins the stage's investment as labour and is also given as the stage's
+    ``removal``. Removed equipment without an entry adds nothing: removing a
+    window or a layer is part of the work that replaces it.
+
     Examples
     --------
     >>> settings = CostSettings({}, currency="SEK")
@@ -136,6 +144,7 @@ class CostSettings:
     stage_years: tuple[int, ...] = ()
     existing: ExistingComponents | None = None
     existing_prices: Mapping[str, ComponentPrice] = field(default_factory=dict)
+    removal_prices: Mapping[str, ComponentPrice] = field(default_factory=dict)
 
     def __post_init__(self):
         if self.existing is not None and not isinstance(
@@ -148,6 +157,11 @@ class CostSettings:
             raise ValueError("existing_prices must map kinds to ComponentPrice")
         object.__setattr__(
             self, "existing_prices", MappingProxyType(dict(self.existing_prices))
+        )
+        if any(not isinstance(p, ComponentPrice) for p in self.removal_prices.values()):
+            raise ValueError("removal_prices must map product IDs to ComponentPrice")
+        object.__setattr__(
+            self, "removal_prices", MappingProxyType(dict(self.removal_prices))
         )
         calendar_year(self.start_year, "start_year")
         object.__setattr__(
@@ -367,6 +381,9 @@ class StageCost:
     ``year`` is the calendar year of the stage when known and ``offset_years``
     the years from the start of the period to it. ``present_value`` is the
     total discounted from the stage's year to the start of the period.
+    ``removal`` is the part of the priced subtotal that pays for taking out
+    existing equipment; it is inside the totals and the labour category, and in
+    no measure's subtotal.
     """
 
     step: int
@@ -384,6 +401,7 @@ class StageCost:
     year: int | None = None
     offset_years: float = 0.0
     present_value: float | None = None
+    removal: float = 0.0
 
     def __post_init__(self):
         if self.present_value is None and not self.offset_years:
@@ -405,6 +423,7 @@ class StageCost:
             "total": self.total,
             "present_value": self.present_value,
             "priced_subtotal": self.priced_subtotal,
+            "removal": self.removal,
             "by_category": dict(self.by_category),
             "by_measure": dict(self.by_measure),
             "labour_hours": self.labour_hours,
@@ -1192,6 +1211,40 @@ def assess_renovation_cost(
                         "source": item.source,
                     }
                 )
+        removal = 0.0
+        if settings.removal_prices:
+            from .assessment import flow_rows
+
+            for row in flow_rows(stage.material_flows)[1]:
+                price = settings.removal_prices.get(row.material_id)
+                if price is None:
+                    continue
+                amount = getattr(row, PRICE_BASES[price.unit], None)
+                if amount is None:
+                    requirements.append(
+                        f"{row.material_id}: quantity in {price.unit} is unknown; "
+                        "its removal cannot be priced"
+                    )
+                    continue
+                removal += amount * price.rate
+                lines.append(
+                    {
+                        "measure_id": None,
+                        "candidate_id": None,
+                        "measure_type": None,
+                        "category": "labour",
+                        "description": f"Remove {row.material_id}",
+                        "driver": None,
+                        "quantity": amount,
+                        "rate": price.rate,
+                        "cost": amount * price.rate,
+                        "labour_hours": None,
+                        "price_year": None,
+                        "source": price.source,
+                        "removal": True,
+                        "occurrence_id": row.occurrence_id,
+                    }
+                )
         if len(years) > 1:
             requirements.append(
                 "Estimates use different price years; choose one with "
@@ -1204,6 +1257,8 @@ def assess_renovation_cost(
         }
         by_measure = {}
         for line in lines:
+            if line["measure_id"] is None:
+                continue  # removal work belongs to the stage, not to one measure
             by_measure[line["measure_id"]] = (
                 by_measure.get(line["measure_id"], 0.0) + line["cost"]
             )
@@ -1233,6 +1288,7 @@ def assess_renovation_cost(
                 None
                 if requirements
                 else subtotal / (1 + settings.discount_rate) ** schedule.offsets[step],
+                removal,
             )
         )
     from ._version import __version__

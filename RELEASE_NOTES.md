@@ -1,5 +1,9 @@
 # Unreleased
 
+`CostSettings(removal_prices=...)` prices the work of taking out existing
+equipment that a stage removes, by product ID. The amount is part of the stage's
+investment (labour) and is given on its own as `StageCost.removal`. (#96)
+
 The package is ready for PyPI: the version is written in `pyproject.toml`, the
 metadata names authors, keywords and classifiers, and a `v*` tag builds the
 distributions and publishes them through trusted publishing. The citation file
