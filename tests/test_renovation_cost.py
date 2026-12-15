@@ -1,5 +1,7 @@
 """Catalogue renovations: unit-rate costs per stage and carbon of installed products."""
 
+from dataclasses import replace
+
 import pytest
 from epsm_core import Building, Footprint, GeometrySpec
 from epsm_core.measures import apply_candidates
@@ -100,7 +102,14 @@ def test_partial_scope_missing_estimates_and_raw_operations_keep_totals_open(lib
             "replace_element", Role.EXT_WALL, element=wall.construction
         )
     )
-    result = assess_renovation_cost(child, CostSettings.from_catalogue(renovations))
+    settings = CostSettings.from_catalogue(renovations)
+    unpriced_window = {
+        key: value
+        for key, value in settings.estimates.items()
+        if key != "replace_window.u_0_90"
+    }
+    settings = replace(settings, estimates=unpriced_window)
+    result = assess_renovation_cost(child, settings)
     first, second = result.stages
     terminals = dict(child.stages[0].quantities[0].drivers)["supply_terminal_count"]
     assert first.priced_subtotal == pytest.approx(300 * terminals)
