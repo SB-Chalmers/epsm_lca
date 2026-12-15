@@ -48,9 +48,10 @@ last published year. Cost results accept Data's cost categories `plant` and
 ## Renamed or removed
 
 The top level of `epsm_lca` is now a short list: `assess`, `assess_renovation`,
-`assess_renovation_cost`, `assess_pathway`, `AssessmentSettings`, `CostSettings`,
-`AnnualEnergy`, `ExistingComponents`, `LCAResult`, `RenovationResult`,
-`RenovationCostResult` and `PathwayResult`. The other names are imported from
+`assess_renovation_cost`, `assess_pathway`, `assess_end_of_life`, `check_catalogue`,
+`AssessmentSettings`, `CostSettings`, `AnnualEnergy`, `ExistingComponents`, `LCAResult`,
+`RenovationResult`, `RenovationCostResult`, `PathwayResult`, `EndOfLifeResult` and
+`CatalogueCheck`. The other names are imported from
 their modules. The objects are the same; only the import line changes. There
 are no deprecated aliases. (#79)
 
