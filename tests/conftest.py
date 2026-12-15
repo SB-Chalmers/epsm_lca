@@ -26,11 +26,10 @@ def made_up_epd_values(tmp_path_factory):
         yield None
         return
     folder = tmp_path_factory.mktemp("epd")
-    for identifier, (modules, per_declared_unit) in MADE_UP_EPD.items():
-        save_resolved(
-            identifier, modules, per_declared_unit=per_declared_unit, folder=folder
-        )
     patch = pytest.MonkeyPatch()
     patch.setenv(ENV_VAR, str(folder))
+    for identifier, (modules, per_declared_unit) in MADE_UP_EPD.items():
+        # The environment names the folder, so this works whatever Data calls the argument.
+        save_resolved(identifier, modules, per_declared_unit=per_declared_unit)
     yield folder
     patch.undo()
