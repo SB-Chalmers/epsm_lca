@@ -196,3 +196,30 @@ def _has_pandas():
     except ImportError:
         return False
     return True
+
+
+def test_plot_shows_uptake_and_release_and_labels_missing_steps():
+    pytest.importorskip("matplotlib").use("Agg")
+    from epsm_lca import BiogenicResult
+
+    def step(n, uptake, release):
+        net = None if uptake is None or release is None else uptake + release
+        return {
+            "step": n,
+            "stage_id": None,
+            "uptake_kgco2": uptake,
+            "release_kgco2": release,
+            "net_kgco2": net,
+            "missing": [],
+        }
+
+    result = BiogenicResult(
+        (step(0, -500.0, 0.0), step(1, None, 120.0)), None, ("Timber: content missing",)
+    )
+    figure = result.plot()
+    axis = figure.axes[0]
+    assert len(axis.patches) == 3
+    assert [text.get_text() for text in axis.texts] == ["Missing"]
+    assert "incomplete, 1 gaps" in axis.get_title()
+    assert repr(result).endswith("try .table() or .plot()")
+    assert len(repr(result)) <= 160

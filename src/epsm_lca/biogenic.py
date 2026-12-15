@@ -233,6 +233,15 @@ class BiogenicResult(TableMethods):
         """One row per step: uptake, release and their sum, in kg CO2."""
         return [dict(step) for step in self.steps]
 
+    def plot(self, *, ax=None, show=False):
+        """Draw uptake and release per step; a missing value is labelled, never zero.
+
+        Needs matplotlib (``pip install 'epsm_lca[plot]'``). Returns the figure.
+        """
+        from .plotting import plot_biogenic
+
+        return plot_biogenic(self, ax=ax, show=show)
+
     def summary(self):
         """Path totals of uptake and release, and what is still in place."""
         uptake = [s["uptake_kgco2"] for s in self.steps]
@@ -249,7 +258,7 @@ class BiogenicResult(TableMethods):
         status = "complete" if self.complete else "incomplete"
         return (
             f"BiogenicResult(status={status!r}, steps={len(self.steps)}); "
-            "try .table() or .summary()"
+            "try .table() or .plot()"
         )
 
 
