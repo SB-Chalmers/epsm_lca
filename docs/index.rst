@@ -53,6 +53,14 @@ Staged packages, existing components and cost
 
 .. autoclass:: epsm_lca.cost.ComponentPrice
 
+Checking a catalogue
+--------------------
+
+.. autofunction:: epsm_lca.check_catalogue
+
+.. autoclass:: epsm_lca.CatalogueCheck
+   :members: complete, table, gaps, summary, to_dataframe, export
+
 Existing EPSM integration
 -------------------------
 
