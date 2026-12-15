@@ -112,8 +112,28 @@ Boverket's **A5.1 covers installation waste**, not the entire A5 stage. This hel
 therefore selects A1A3, A4, A5.1 and C1–C4; it does not silently claim complete A5
 coverage. The source, chosen production column and conversion remain recorded.
 The bundled GWP-GHG AR4 values are used as supplied; biogenic timing is not added.
-Missing removal factors and operating-energy factors still need your declared
-sources. Add them through `material_factors` and `carrier_factors`.
+A product declaration that gives construction (A5) as one number is counted in
+full where A5.1 is asked, and its source says so.
+
+Boverket's database has no end-of-life values (C1–C4). They come from
+`epsm_data.lifecycle.load_end_of_life_factors()`: waste processing and disposal
+from the Finnish emissions database CO2data, with removal and transport as stated
+assumptions. Each factor's source names the record and whether it is sourced or
+assumed. A value that the material's own reference declares is kept. To use
+your own values, or none, pass them:
+
+```python
+from epsm_data.lifecycle import load_end_of_life_factors
+
+settings = AssessmentSettings.from_building(
+    renovated, period_years=50, catalogue=catalogue,
+    end_of_life=load_end_of_life_factors("my_end_of_life.json"),  # or False for none
+)
+```
+
+Without these factors, a step that removes a part reports the missing C modules
+and stays incomplete. Operating-energy factors still need your declared sources.
+Add them through `carrier_factors`; `material_factors` overrides any material.
 
 [Notebook 5](../examples/05_use_catalogue_and_boverket.ipynb) demonstrates the actual
 catalogue values and deliberately shows where broader coverage remains incomplete.

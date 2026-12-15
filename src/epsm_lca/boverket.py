@@ -71,15 +71,61 @@ def _external_reference(material, refs, catalogue):
     return reference
 
 
+def data_end_of_life():
+    """Data's bundled end-of-life factors, or None in a Data release without them."""
+    try:
+        from epsm_data.lifecycle import load_end_of_life_factors
+    except ImportError:
+        return None
+    return load_end_of_life_factors()
+
+
+def _end_of_life(table, resource_id, unit, conversion):
+    """C1 to C4 factors of one carbon record, in the quantity unit given."""
+    entry = None if table is None or resource_id is None else table.get(resource_id)
+    if entry is None:
+        return {}
+    return {
+        module: EnvironmentalFactor(
+            value.value_kgco2e_per_kg * conversion,
+            unit,
+            module,
+            f"End of life for {resource_id}; {value.describe()}; "
+            f"source value {value.value_kgco2e_per_kg:g} kgCO2e/kg; "
+            f"conversion {conversion:g}",
+        )
+        for module, value in entry.modules.items()
+    }
+
+
 def building_factors(
-    building, *, catalogue=None, production="conservative", renovations=None
+    building,
+    *,
+    catalogue=None,
+    production="conservative",
+    renovations=None,
+    end_of_life=None,
 ):
     """Collect known factors over the saved path, including removed products.
 
     ``renovations`` is a loaded epsm_data RenovationCatalogue; its Boverket
     records cover installed products such as ductwork and glazing units.
     Products without one carry their CarbonReference in the inventory row.
+
+    ``end_of_life`` supplies modules C1 to C4 for materials whose carbon record
+    has none of its own, which is every Boverket record: an
+    ``epsm_data.lifecycle`` ``EndOfLifeFactors``, None for Data's bundled factors
+    where the installed Data has them, or False for none. A value that the
+    material's own reference declares is kept.
     """
+    if end_of_life is None:
+        end_of_life = data_end_of_life()
+    elif end_of_life is False:
+        end_of_life = None
+    elif not callable(getattr(end_of_life, "get", None)):
+        raise ValueError(
+            "end_of_life must be epsm_data EndOfLifeFactors, None or False"
+        )
     if not isinstance(building, Building):
         raise ValueError("building must be an epsm_core Building")
     if catalogue is not None and not isinstance(catalogue, Catalogue):
@@ -115,6 +161,20 @@ def building_factors(
                 )
             external_records[row.material_id] = record
             found = reference.factors()
+            if "A5.1" not in found and "A5" in found:
+                # A declaration that gives construction as one number has no
+                # separate waste share; all of it is counted, which is never less.
+                whole = found["A5"]
+                found["A5.1"] = EnvironmentalFactor(
+                    whole.value,
+                    whole.unit,
+                    "A5.1",
+                    f"{whole.source}; whole A5 counted as A5.1",
+                )
+            if reference.unit == "kg":
+                found = (
+                    _end_of_life(end_of_life, reference.identifier, "kg", 1.0) | found
+                )
         elif resource is not None:
             values = {
                 v["DataModuleCode"]: v["Value"]
@@ -170,6 +230,14 @@ def building_factors(
                 for module, column in columns.items()
                 if column in values
             }
+            found.update(
+                _end_of_life(
+                    end_of_life,
+                    resource_id,
+                    "m2" if row.kind == "window" else "kg",
+                    conversion if row.kind == "window" else 1.0,
+                )
+            )
         elif carbon is not None:
             source = f"Boverket {carbon.resource_id}; Data resolved record; GWP-GHG AR4"
             fields = {
@@ -183,6 +251,7 @@ def building_factors(
                 )
                 for module, field in fields.items()
             }
+            found.update(_end_of_life(end_of_life, str(carbon.resource_id), "kg", 1.0))
         else:
             continue
         if row.material_id in factors and factors[row.material_id] != found:

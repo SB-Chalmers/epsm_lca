@@ -68,7 +68,11 @@ def test_default_boverket_assessment_keeps_missing_disposal_factors_visible():
         ConstructionOperation("replace_element", Role.WINDOW, element=window)
     )
     settings = AssessmentSettings.from_building(
-        renovated, period_years=30, catalogue=catalogue, include_energy=False
+        renovated,
+        period_years=30,
+        catalogue=catalogue,
+        include_energy=False,
+        end_of_life=False,
     )
     report = assess_renovation(renovated, settings)
     assert not report.complete
@@ -99,3 +103,112 @@ def test_material_embodied_values_work_without_catalogue_loading():
         == material.embodied_carbon.A1_A3_conservative
     )
     assert "Boverket" in settings.material_factors[identity]["A4"].source
+
+
+def _replaced_window(catalogue):
+    baseline = Building(
+        preset="illustrative-reference",
+        construction_set=catalogue.for_year(
+            "multi_family", 1960, state="existing"
+        ).construction_set,
+    )
+    window = baseline.construction_set.elements[Role.WINDOW]
+    return baseline.renovate(
+        ConstructionOperation("replace_element", Role.WINDOW, element=window)
+    )
+
+
+def test_data_end_of_life_factors_complete_a_window_replacement():
+    lifecycle = pytest.importorskip("epsm_data.lifecycle")
+    if not hasattr(lifecycle, "load_end_of_life_factors"):
+        pytest.skip("this Data release has no end-of-life factors")
+    catalogue = Catalogue.load()
+    renovated = _replaced_window(catalogue)
+    choices = {"period_years": 30, "catalogue": catalogue, "include_energy": False}
+    without = AssessmentSettings.from_building(renovated, end_of_life=False, **choices)
+    settings = AssessmentSettings.from_building(renovated, **choices)
+    report = assess_renovation(renovated, settings)
+    assert report.complete
+
+    removed = report.stages[0].removed_quantities[0]
+    factors = settings.material_factors[removed["material_id"]]
+    # Data gives kg CO2e per kg; the window's Boverket record converts kg to m2.
+    kg_per_m2 = factors["A1A3"].value / float(
+        factors["A1A3"].source.split("source value ")[1].split()[0]
+    )
+    entry = lifecycle.load_end_of_life_factors().get(
+        dict(removed["factor_refs"])["boverket_id"]
+    )
+    for module in ("C1", "C2", "C3", "C4"):
+        assert factors[module].unit == "m2"
+        assert factors[module].value == pytest.approx(
+            entry.modules[module].value_kgco2e_per_kg * kg_per_m2
+        )
+        assert module not in without.material_factors[removed["material_id"]]
+    assert "Syke" in factors["C3"].source and "assumed" in factors["C1"].source
+
+    # The step total is the same production plus the end of life of what came out.
+    area = sum(row["area_m2"] for row in report.stages[0].removed_quantities)
+    end_of_life = area * sum(factors[m].value for m in ("C1", "C2", "C3", "C4"))
+    production = assess_renovation(
+        renovated, replace(without, material_modules=("A1A3", "A4", "A5.1"))
+    )
+    assert report.stages[0].material_kgco2e == pytest.approx(
+        production.stages[0].material_kgco2e + end_of_life
+    )
+
+    with pytest.raises(ValueError, match="end_of_life"):
+        AssessmentSettings.from_building(renovated, end_of_life="CO2data", **choices)
+
+
+def test_a_declaration_with_whole_a5_counts_where_a51_is_asked():
+    from epsm_core.measures import apply_candidates
+    from epsm_data import RenovationCatalogue
+    from test_renovation_cost import building
+
+    catalogue = Catalogue.load()
+    renovations = RenovationCatalogue.load(catalogue)
+    insulated = apply_candidates(
+        building(catalogue),
+        renovations.get("insulate_roof.attic_loose_glass_wool_200"),
+    )
+    wool = next(
+        row.material
+        for row in insulated.stages[0].after.quantities()
+        if getattr(row.material, "carbon_reference", None) is not None
+    )
+    declared = dict(wool.carbon_reference.modules)
+    assert "A5.1" not in declared and declared["A5"] is not None
+    settings = AssessmentSettings.from_building(
+        insulated,
+        period_years=30,
+        catalogue=catalogue,
+        renovations=renovations,
+        include_energy=False,
+        end_of_life=False,
+    )
+    material_id = next(
+        key
+        for key, found in settings.material_factors.items()
+        if "whole A5 counted as A5.1" in getattr(found.get("A5.1"), "source", "")
+    )
+    counted = settings.material_factors[material_id]
+    assert counted["A5.1"].value == declared["A5"]
+    assert not {"C1", "C2", "C3", "C4"} & set(counted)
+
+    lifecycle = pytest.importorskip("epsm_data.lifecycle")
+    if not hasattr(lifecycle, "load_end_of_life_factors"):
+        pytest.skip("this Data release has no end-of-life factors")
+    entry = lifecycle.load_end_of_life_factors().get(wool.carbon_reference.identifier)
+    if entry is None:
+        pytest.skip("this Data release has no end-of-life entry for the declaration")
+    settings = AssessmentSettings.from_building(
+        insulated,
+        period_years=30,
+        catalogue=catalogue,
+        renovations=renovations,
+        include_energy=False,
+    )
+    found = settings.material_factors[material_id]
+    assert found["C4"].value == entry.modules["C4"].value_kgco2e_per_kg
+    assert assess_renovation(insulated, settings).complete
