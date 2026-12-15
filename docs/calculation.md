@@ -51,6 +51,11 @@ kept separate from complete A5; selecting both is rejected to avoid overlapping
 coverage. Biogenic timing, final demolition and other environmental measures
 need separate future methods.
 
+End-of-life factors (C1–C4) are read from Data per kg of removed material and
+keyed by the material's carbon record. A window's factors are converted to
+kg CO2e/m² with the same kg/m² conversion as its production factors. A factor
+that the material's own reference declares takes precedence.
+
 With `include_replacements=True`, renovation work still present in a state is
 replaced `ceil(period / service life) − 1` times, at years L, 2L and so on (EN
 15978). Each replacement counts the selected installation (A) and removal (C)

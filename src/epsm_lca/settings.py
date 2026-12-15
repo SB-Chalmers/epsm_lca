@@ -230,6 +230,7 @@ class AssessmentSettings:
         catalogue: Catalogue | None = None,
         production: str = "conservative",
         renovations=None,
+        end_of_life=None,
         **choices,
     ) -> AssessmentSettings:
         """Use sourced carbon factors supplied by Data for this renovation path.
@@ -251,6 +252,11 @@ class AssessmentSettings:
             Loaded renovation catalogue whose product records are needed for
             installations such as ductwork and glazing units. Its candidates'
             service lives are also supplied for the measures on the building.
+        end_of_life : epsm_data.lifecycle.EndOfLifeFactors or False, optional
+            End-of-life factors (modules C1 to C4) for materials with a
+            Boverket record, which has none. By default Data's bundled
+            factors are used where the installed Data has them; pass your own
+            table, or False for none.
         **choices
             Other settings, including explicit material-factor overrides. Unless
             a reference area is given, Core's conditioned floor area is used
@@ -259,7 +265,7 @@ class AssessmentSettings:
         Returns
         -------
         AssessmentSettings
-            Known factors with sources; absent removal/energy factors stay absent.
+            Known factors with sources; absent factors stay absent.
 
         Notes
         -----
@@ -288,6 +294,7 @@ class AssessmentSettings:
             catalogue=catalogue,
             production=production,
             renovations=renovations,
+            end_of_life=end_of_life,
         )
         choices.setdefault(
             "material_modules", ("A1A3", "A4", "A5.1", "C1", "C2", "C3", "C4")

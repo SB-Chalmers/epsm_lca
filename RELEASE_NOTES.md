@@ -1,5 +1,12 @@
 # Unreleased
 
+Renovation steps that remove or replace a part now get a climate total: the
+end-of-life modules C1 to C4, which Boverket's database lacks, are read from
+Data's public end-of-life factors (`epsm_data.lifecycle`) when the installed
+Data has them. `AssessmentSettings.from_building(..., end_of_life=)` takes your
+own table, or `False` for none. A product declaration that gives A5 as one
+number is counted where A5.1 is asked. (#83)
+
 Carbon, cost and pathway results share one shape: `table()`, `to_dataframe()`,
 `plot()` and `export(path)` to `.csv`, `.xlsx` or `.json`. Their printed form
 suggests the next step. A new `tables` extra installs pandas and openpyxl. (#52)
