@@ -352,6 +352,57 @@ A kind without a price leaves the replacement cost and the global cost
 incomplete. `check_basis` reports when carbon and cost describe the existing
 components differently.
 
+## What the catalogue lacks
+
+Every result names what its own rows are missing. To see every gap in a
+renovation catalogue at once, before a study runs into it, try all its measures
+and ready-made packages on one building:
+
+```python
+from epsm_lca import check_catalogue
+
+check = check_catalogue(
+    building, renovations, catalogue=catalogue,
+    design_outdoor_temperature_c=-16.0,          # sizes heat pumps
+    select={"roof_topology": "cold_attic", "ventilation": "S"},  # for the packages
+)
+check.summary()             # items checked, complete, and gaps by kind
+check.gaps("price")         # measures with no price
+check.gaps("climate factor")
+check.table()               # one row per measure and package; also .export("gaps.csv")
+```
+
+Each measure is applied as one step and assessed with replacements over the
+period, so a missing climate factor, service life or price shows up with the
+measure it belongs to. A measure that does not fit the building, such as
+basement insulation without a basement, is listed as not applicable with the
+reason; try a second building to cover it.
+
+## One price year
+
+Catalogue prices come from sources of different years. A step that mixes them is
+reported as incomplete, because adding 2013 and 2023 money is not a total. Choose
+one price year and every estimate is moved to it, each cost item with the price
+index of its own cost centre (materials, labour, plant, transport, overheads):
+
+```python
+cost_settings = CostSettings.from_catalogue(renovations, price_year=2026)
+```
+
+The indices are Statistics Sweden's construction cost index, read from
+`epsm_data.lifecycle.load_cost_indices()`; pass `price_indices=` for your own.
+A price year after the last published index year needs a stated trend, one
+number or one per cost centre:
+
+```python
+CostSettings.from_catalogue(
+    renovations, price_year=2030, price_growth={"material": 0.03, "labour": 0.02, ...}
+)
+```
+
+Each moved estimate carries a note that names the indices. Labour hours are
+quantities and do not change.
+
 ## Staged packages: steps in calendar years
 
 A staged package does its steps in different years, for example the envelope

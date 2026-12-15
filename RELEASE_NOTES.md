@@ -1,5 +1,16 @@
 # Unreleased
 
+`check_catalogue(building, renovations)` tries every measure and ready-made
+package of a renovation catalogue on one building and lists what each lacks
+for a climate and a cost total: climate factors, service lives, prices and
+unpriced scope, with `table()`, `gaps(kind)`, `summary()` and `export()`. (#89)
+
+`CostSettings.from_catalogue(renovations, price_year=)` moves every catalogue
+estimate to one price year, each cost item with the price index of its own cost
+centre from `epsm_data.lifecycle`; `price_growth=` states the trend after the
+last published year. Cost results accept Data's cost categories `plant` and
+`transport`. (#86)
+
 ## Renamed or removed
 
 The top level of `epsm_lca` is now a short list: `assess`, `assess_renovation`,
