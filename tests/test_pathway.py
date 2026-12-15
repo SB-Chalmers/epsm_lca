@@ -130,3 +130,15 @@ def test_carbon_and_cost_come_from_one_call_on_one_basis(library):  # noqa: F811
         assess_pathway(after, lca, replace(lcc, period_years=50, carrier_prices={}))
     with pytest.raises(ValueError, match="stage_years"):
         assess_pathway(after, lca, replace(lcc, stage_years=(2030,)))
+
+
+def test_pathway_plots_either_side(case):  # noqa: F811
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+    *_, two, settings, energy = case
+    result = assess_pathway(two, settings, energy=energy)
+    assert result.plot("carbon").axes
+    with pytest.raises(ValueError, match="No cost was assessed"):
+        result.plot("cost")
+    with pytest.raises(ValueError, match="'carbon' or 'cost'"):
+        result.plot("energy")

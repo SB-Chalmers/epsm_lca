@@ -563,6 +563,75 @@ class RenovationCostResult:
             escalation=self.price_escalation,
         )
 
+    def table(self):
+        """One record per row (0 is the baseline) with what global cost is made of.
+
+        ``investment`` is undiscounted; the present values are discounted to
+        the start of the period. ``global_cost`` is the investment, energy and
+        replacement present values minus the residual value. Unknown values
+        are None, and ``requirements`` says what is missing.
+
+        Examples
+        --------
+        >>> RenovationCostResult((), "SEK").table()
+        [{'step': 0, 'year': None, 'status': 'incomplete', 'currency': 'SEK', 'investment': 0.0, 'investment_present_value': 0.0, 'energy_cost_per_year': None, 'energy_present_value': None, 'replacement_present_value': None, 'residual_value': None, 'global_cost': None, 'simple_payback_years': None, 'discounted_payback_years': None, 'requirements': ['Energy for step 0 was not supplied']}]
+        """
+        running = {o.step: o for o in self.operating}
+        replaced = {r.step: r for r in self.replacements}
+        stages = {s.step: s for s in self.stages}
+        rows = []
+        for step in range(len(self.stages) + 1):
+            energy, again = running.get(step), replaced.get(step)
+            gaps = [g for s in self.stages if s.step <= step for g in s.requirements]
+            gaps += (
+                [f"Energy for step {step} was not supplied"]
+                if energy is None
+                else energy.requirements
+            )
+            gaps += [] if again is None else again.requirements
+            rows.append(
+                {
+                    "step": step,
+                    "year": stages[step].year if step else None,
+                    "status": "complete"
+                    if self.global_cost(step) is not None
+                    else "incomplete",
+                    "currency": self.currency,
+                    "investment": self.investment_so_far(step),
+                    "investment_present_value": self.investment_present_value(step),
+                    "energy_cost_per_year": None if energy is None else energy.annual,
+                    "energy_present_value": None
+                    if energy is None
+                    else energy.present_value,
+                    "replacement_present_value": None
+                    if again is None
+                    else again.present_value,
+                    "residual_value": None if again is None else again.residual_value,
+                    "global_cost": self.global_cost(step),
+                    "simple_payback_years": self.simple_payback_years(step)
+                    if step
+                    else None,
+                    "discounted_payback_years": self.discounted_payback_years(step)
+                    if step
+                    else None,
+                    "requirements": list(dict.fromkeys(gaps)),
+                }
+            )
+        return rows
+
+    def plot(self, *, ax=None, show=False):
+        """Return a Matplotlib figure of global cost per row, split into its parts.
+
+        Each bar stacks the present values of investment, energy and
+        replacements; the residual value is drawn below zero, and a marker
+        shows the global cost. A row whose global cost is incomplete is
+        labelled instead of drawn as if it were complete. Requires the plot
+        extra; nothing is saved.
+        """
+        from .plotting import plot_cost
+
+        return plot_cost(self, ax=ax, show=show)
+
     def summary(self):
         return {
             "currency": self.currency,

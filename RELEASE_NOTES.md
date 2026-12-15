@@ -1,5 +1,10 @@
 # Unreleased
 
+Cost results have `table()`, one record per row with the parts of global cost,
+and `plot()`, a stacked bar of investment, energy and replacement present values
+with the residual value and the global cost marked. `PathwayResult.plot("carbon"
+or "cost")` draws either side. (#71)
+
 `assess_pathway(building, settings, cost_settings, energy=)` gives carbon and
 cost in one call: one row per step with its year, carbon by module group,
 investment, global cost and paybacks. Every part of a row is marked covered,

@@ -139,6 +139,21 @@ class PathwayResult:
             for row in self.rows
         ]
 
+    def plot(self, kind="carbon", *, ax=None, show=False):
+        """Return a figure of the rows: ``"carbon"`` by part or ``"cost"`` by part.
+
+        ``"cost"`` needs cost settings. Requires the plot extra.
+        """
+        if kind == "carbon":
+            return self.carbon.plot(ax=ax, show=show)
+        if kind != "cost":
+            raise ValueError("kind must be 'carbon' or 'cost'")
+        if self.cost is None:
+            raise ValueError(
+                "No cost was assessed; pass cost settings to assess_pathway"
+            )
+        return self.cost.plot(ax=ax, show=show)
+
     def to_dict(self) -> dict:
         return {
             "format": "epsm-lca-pathway/1",
