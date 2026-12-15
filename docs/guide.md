@@ -305,6 +305,14 @@ grid = load_carrier_scenarios().get("electricity", "climate_factor", "constant")
 factor = FactorTrajectory.from_scenario(grid, start_year=2027, period_years=50)
 ```
 
+`"constant"` holds today's factor for the whole period. Data also carries the four
+Energimyndigheten long-term scenarios for electricity and district heating, for example
+`"lokal_miljohansyn"`, in which the factor falls year by year;
+`load_carrier_scenarios().names("electricity", "climate_factor")` lists them. Prices
+have a `"constant"` scenario only, in `SEK/kWh`, read the same way with `"price"` in
+place of `"climate_factor"` and passed as `CostSettings(carrier_prices=...)`. A scenario
+that does not cover the period raises an error and is never extended here.
+
 Component kinds without a value in the dataset yet are listed in
 `existing.unsourced` and reported as missing if the building has them.
 
