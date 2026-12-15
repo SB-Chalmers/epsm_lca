@@ -38,7 +38,7 @@ your own building information for a study.
 
 ```python
 from epsm_core import Building
-from epsm_data import reference_construction_set
+from epsm_data.catalogue import reference_construction_set
 from epsm_lca import AssessmentSettings, assess_renovation
 
 baseline = Building(

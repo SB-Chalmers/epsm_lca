@@ -5,8 +5,9 @@
 
 import pytest
 from epsm_core import Building
-from epsm_data import Catalogue, ConstructionOperation
+from epsm_data import Catalogue
 from epsm_data.domain import BuildingElement as Role
+from epsm_data.renovation import ConstructionOperation
 
 from epsm_lca import AssessmentSettings, EndOfLifeResult, assess_end_of_life
 
