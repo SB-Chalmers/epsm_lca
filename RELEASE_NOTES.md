@@ -1,5 +1,10 @@
 # Unreleased
 
+`assess_end_of_life(building, settings)` gives the end of life (C1 to C4) of
+everything still in place, after all steps or after one of them, reported on
+its own: total, impact per module, one row per material and the share of the
+mass that has factors. (#46)
+
 `check_catalogue(building, renovations)` tries every measure and ready-made
 package of a renovation catalogue on one building and lists what each lacks
 for a climate and a cost total: climate factors, service lives, prices and

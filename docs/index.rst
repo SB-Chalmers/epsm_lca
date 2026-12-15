@@ -53,6 +53,14 @@ Staged packages, existing components and cost
 
 .. autoclass:: epsm_lca.cost.ComponentPrice
 
+End of life of the building in place
+------------------------------------
+
+.. autofunction:: epsm_lca.assess_end_of_life
+
+.. autoclass:: epsm_lca.EndOfLifeResult
+   :members: complete, table, summary, to_dataframe, export
+
 Checking a catalogue
 --------------------
 

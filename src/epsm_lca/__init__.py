@@ -9,6 +9,7 @@ from ._version import __version__
 from .assessment import assess
 from .catalogue_check import CatalogueCheck, check_catalogue
 from .cost import CostSettings, RenovationCostResult, assess_renovation_cost
+from .end_of_life import EndOfLifeResult, assess_end_of_life
 from .energy import AnnualEnergy
 from .existing import ExistingComponents
 from .pathway import PathwayResult, assess_pathway
@@ -21,7 +22,7 @@ _logger = logging.getLogger(__name__)
 if not any(isinstance(handler, logging.NullHandler) for handler in _logger.handlers):
     _logger.addHandler(logging.NullHandler())
 
-#: The short top level: the four assess functions, their settings and results,
+#: The short top level: the assess functions, their settings and results,
 #: and the catalogue check.
 #: Everything else is imported from its module, for example
 #: ``epsm_lca.profiles.FactorProfile`` or ``epsm_lca.replacement.ServiceLife``.
@@ -30,6 +31,7 @@ __all__ = [
     "assess_renovation",
     "assess_renovation_cost",
     "assess_pathway",
+    "assess_end_of_life",
     "check_catalogue",
     "AssessmentSettings",
     "CostSettings",
@@ -39,6 +41,7 @@ __all__ = [
     "RenovationResult",
     "RenovationCostResult",
     "PathwayResult",
+    "EndOfLifeResult",
     "CatalogueCheck",
     "__version__",
 ]

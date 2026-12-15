@@ -352,6 +352,27 @@ A kind without a price leaves the replacement cost and the global cost
 incomplete. `check_basis` reports when carbon and cost describe the existing
 components differently.
 
+## End of life of what is still in place
+
+A renovation result counts the end of life (C1–C4) of the parts a step removes.
+What is still in the building afterwards is counted separately, and never added
+to a renovation total:
+
+```python
+from epsm_lca import assess_end_of_life
+
+end = assess_end_of_life(renovated, settings)        # after all steps
+end.summary()      # total, impact per module, share of the mass that is covered
+end.table()        # one row per material, with what is missing
+assess_end_of_life(renovated, settings, after_stage=1)   # right after step 1
+```
+
+The factors are the same end-of-life factors as above, so C3 and C4 describe
+today's waste handling, not that of the year the building comes down. A part
+without factors, such as the building's existing heating equipment, leaves
+`total_kgco2e` as None; `known_kgco2e` and the covered share of the mass show
+how much was counted.
+
 ## What the catalogue lacks
 
 Every result names what its own rows are missing. To see every gap in a
