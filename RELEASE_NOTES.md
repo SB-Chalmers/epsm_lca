@@ -1,5 +1,25 @@
 # Unreleased
 
+## Renamed or removed
+
+The top level of `epsm_lca` is now a short list: `assess`, `assess_renovation`,
+`assess_renovation_cost`, `assess_pathway`, `AssessmentSettings`, `CostSettings`,
+`AnnualEnergy`, `ExistingComponents`, `LCAResult`, `RenovationResult`,
+`RenovationCostResult` and `PathwayResult`. The other names are imported from
+their modules. The objects are the same; only the import line changes. There
+are no deprecated aliases. (#79)
+
+| Old name | Replacement |
+| --- | --- |
+| `epsm_lca.ComponentPrice`, `epsm_lca.OperatingCost`, `epsm_lca.StageCost`, `epsm_lca.ReplacementCost` | `epsm_lca.cost.<name>` |
+| `epsm_lca.FactorProfile`, `epsm_lca.FactorTrajectory` | `epsm_lca.profiles.<name>` |
+| `epsm_lca.StageResult` | `epsm_lca.renovation_result.StageResult` |
+| `epsm_lca.PathwayRow` | `epsm_lca.pathway.PathwayRow` |
+| `epsm_lca.ServiceLife` | `epsm_lca.replacement.ServiceLife` |
+| `epsm_lca.export_credit` | `epsm_lca.assessment.export_credit` |
+
+## Other changes
+
 Renovation steps that remove or replace a part now get a climate total: the
 end-of-life modules C1 to C4, which Boverket's database lacks, are read from
 Data's public end-of-life factors (`epsm_data.lifecycle`) when the installed

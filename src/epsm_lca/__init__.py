@@ -6,23 +6,13 @@
 import logging
 
 from ._version import __version__
-from .assessment import assess, export_credit
-from .cost import (
-    ComponentPrice,
-    CostSettings,
-    OperatingCost,
-    RenovationCostResult,
-    ReplacementCost,
-    StageCost,
-    assess_renovation_cost,
-)
+from .assessment import assess
+from .cost import CostSettings, RenovationCostResult, assess_renovation_cost
 from .energy import AnnualEnergy
 from .existing import ExistingComponents
-from .pathway import PathwayResult, PathwayRow, assess_pathway
-from .profiles import FactorProfile, FactorTrajectory
+from .pathway import PathwayResult, assess_pathway
 from .renovation import assess_renovation
-from .renovation_result import RenovationResult, StageResult
-from .replacement import ServiceLife
+from .renovation_result import RenovationResult
 from .result import LCAResult
 from .settings import AssessmentSettings
 
@@ -30,28 +20,21 @@ _logger = logging.getLogger(__name__)
 if not any(isinstance(handler, logging.NullHandler) for handler in _logger.handlers):
     _logger.addHandler(logging.NullHandler())
 
+#: The short top level: the four assess functions, their settings and results.
+#: Everything else is imported from its module, for example
+#: ``epsm_lca.profiles.FactorProfile`` or ``epsm_lca.replacement.ServiceLife``.
 __all__ = [
-    "ComponentPrice",
-    "CostSettings",
-    "ExistingComponents",
-    "FactorProfile",
-    "FactorTrajectory",
-    "OperatingCost",
-    "RenovationCostResult",
-    "StageCost",
-    "ReplacementCost",
+    "assess",
+    "assess_renovation",
     "assess_renovation_cost",
-    "AnnualEnergy",
+    "assess_pathway",
     "AssessmentSettings",
+    "CostSettings",
+    "AnnualEnergy",
+    "ExistingComponents",
     "LCAResult",
     "RenovationResult",
-    "StageResult",
-    "ServiceLife",
-    "assess",
-    "export_credit",
-    "assess_renovation",
-    "assess_pathway",
+    "RenovationCostResult",
     "PathwayResult",
-    "PathwayRow",
     "__version__",
 ]
