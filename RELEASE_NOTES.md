@@ -3,8 +3,9 @@
 `epsm_lca.use_stage.assess_use_stage` counts B1 in-use emissions, B2 maintenance,
 B3 repair and B5 refurbishment from sourced declarations per renovation measure
 (carbon and cost per quantity driver, yearly or every N years, while the measure is in
-place), and B7 water use per building state. Undeclared measures are reported as
-missing. (#50, #51)
+place), and B7 water use per building state. It starts from epsm_data's sourced
+use-stage values (data#189), which callers can replace; undeclared measures are
+reported as missing. (#50, #51)
 
 `CostSettings` prints as one short line: how many estimates and carrier prices it
 holds, the currency, the period and the discount rate, and the next step. It used

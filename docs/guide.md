@@ -420,8 +420,16 @@ discounts cost each year as `assess_renovation_cost` does.
 
 Nothing is assumed. A measure missing from `activities` is listed in the requirements
 (declare `()` for a measure with none), and an activity without a carbon or cost value
-leaves that total unknown while the other is still given. epsm_data has no use-stage
-values yet, so the declarations come from your own sources.
+leaves that total unknown while the other is still given.
+
+By default the declarations start from epsm_data's sourced use-stage values
+(`epsm_data.lifecycle.load_use_stage()`): the air-to-water heat pump's yearly service
+cost from the Danish Energy Agency's technology data, insulation, sealing and low-flow
+fittings declared as needing no care (an EPSM assumption), and a water price of
+46.41 SEK/m³ from Svenskt Vatten's tariff statistics. Windows, ventilation, PV and the
+carbon of water have no public source yet, so they show as missing until you declare
+them. What you pass replaces Data's entry for the same candidate, and
+`defaults=False` uses only what you pass.
 
 ## End of life of what is still in place
 

@@ -58,6 +58,8 @@ Use stage: B1, B2, B3, B5 and B7
 
 .. autofunction:: epsm_lca.use_stage.assess_use_stage
 
+.. autofunction:: epsm_lca.use_stage.data_defaults
+
 .. autoclass:: epsm_lca.use_stage.UseActivity
    :members: times, occurrences, to_dict, from_dict
 

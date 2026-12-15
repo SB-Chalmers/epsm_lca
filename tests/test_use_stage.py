@@ -98,7 +98,7 @@ def test_undeclared_measures_are_missing_and_empty_means_none(steps):
     one, *_ = steps
     activities = declarations()
     del activities[SEAL]
-    result = assess_use_stage(one, AssessmentSettings(50), activities)
+    result = assess_use_stage(one, AssessmentSettings(50), activities, defaults=False)
     row = result.table()[1]
     assert row["status"] == "incomplete" and row["total_kgco2e"] is None
     assert any("no use-stage declaration" in r for r in row["requirements"])
@@ -139,7 +139,9 @@ def test_water_use_per_state_and_discounting(steps):
     expected = sum(50 * (1000 if t <= 3 else 800) / 1.03**t for t in range(1, 11))
     assert first["present_value"] == pytest.approx(expected)
     assert result.currency == "SEK"
-    missing = assess_use_stage(one, settings, declarations(), water={0: 1000.0})
+    missing = assess_use_stage(
+        one, settings, declarations(), water={0: 1000.0}, defaults=False
+    )
     assert not missing.complete
     assert "Water factor is required for B7" in missing.table()[0]["requirements"]
 
@@ -166,3 +168,22 @@ def test_declarations_are_checked():
     assert replace(activity, interval_years=None).times(7.5) == 7.5
     with pytest.raises(ValueError, match="must not be negative"):
         WaterFactor(-1.0, None, "x")
+
+
+def test_data_defaults_fill_what_is_not_passed(steps):
+    lifecycle = pytest.importorskip("epsm_data.lifecycle")
+    if not hasattr(lifecycle, "load_use_stage"):
+        pytest.skip("epsm_data has no use-stage values")
+    one, *_ = steps
+    # The seal is declared as needing no care in Data; the windows have no source.
+    result = assess_use_stage(one, AssessmentSettings(50), water={0: 1000.0, 1: 1000.0})
+    row = result.table()[1]
+    assert any(f"{WINDOWS}: no use-stage declaration" in r for r in row["requirements"])
+    assert not any(SEAL in r for r in row["requirements"])
+    water = [r for r in result.contributions(1) if r["module"] == "B7"]
+    assert water[0]["cost"] == pytest.approx(1000 * 46.41)
+    assert water[0]["kgco2e"] is None and row["B7_kgco2e"] is None
+    assert result.currency == "SEK"
+    # A passed declaration replaces Data's.
+    mine = assess_use_stage(one, AssessmentSettings(50), {WINDOWS: ()})
+    assert not any(WINDOWS in r for r in mine.table()[1]["requirements"])

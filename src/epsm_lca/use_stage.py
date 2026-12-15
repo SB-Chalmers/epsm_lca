@@ -11,8 +11,10 @@ installs it until a later step removes everything it installed, or the end of th
 period, as for B4 replacement. B7 is the building's water use in each state times
 a sourced water factor and price.
 
-Nothing is assumed: a measure without a declaration is reported as missing, and
-an empty declaration states that it has none. Carbon is never discounted; cost is
+By default the declarations start from epsm_data's sourced use-stage values,
+which callers can replace per candidate. Nothing else is assumed: a measure
+without a declaration is reported as missing, and an empty declaration states
+that it has none. Carbon is never discounted; cost is
 escalated and discounted each year as in ``assess_renovation_cost``.
 """
 
@@ -169,6 +171,51 @@ class WaterFactor:
             "price_per_m3": self.price_per_m3,
             "source": self.source,
         }
+
+
+def data_defaults():
+    """Data's sourced use-stage values: ``(activities, water_factor, currency)``.
+
+    ``activities`` maps each renovation candidate that Data declares (sourced or
+    assumed) to its ``UseActivity`` tuple; candidates Data has no source for are
+    left out, so they are reported as missing. Returns None with an epsm_data
+    release that has no use-stage values.
+    """
+    try:
+        from epsm_data.lifecycle import load_use_stage
+    except ImportError:
+        return None
+    values = load_use_stage()
+    activities = {}
+    for candidate_id, entry in values.entries.items():
+        if not entry.complete:
+            continue
+        source = (
+            f"{entry.source.title} ({entry.source.publisher}); epsm_data use stage, "
+            f"{entry.status}"
+        )
+        activities[candidate_id] = tuple(
+            UseActivity(
+                item.module,
+                item.driver,
+                item.kgco2e,
+                item.cost,
+                source,
+                interval_years=item.interval_years,
+                description=item.description,
+            )
+            for item in entry.activities
+        )
+    water = values.water
+    factor = None
+    if water.price_per_m3 is not None or water.kgco2e_per_m3 is not None:
+        factor = WaterFactor(
+            water.kgco2e_per_m3,
+            water.price_per_m3,
+            f"price: {water.price_source.title} ({water.price_source.publisher}), "
+            f"{water.price_status}; carbon: {water.carbon_status}",
+        )
+    return activities, factor, values.currency
 
 
 def _removed_at(stages, schedule):
@@ -411,6 +458,7 @@ def assess_use_stage(
     discount_rate: float = 0.0,
     price_escalation: float = 0.0,
     currency: str | None = None,
+    defaults: bool = True,
 ) -> UseStageResult:
     """Count B1, B2, B3, B5 and B7 for the baseline and every renovation step.
 
@@ -424,16 +472,21 @@ def assess_use_stage(
         ``{candidate_id or measure_id: (UseActivity, ...)}``, looked up by
         catalogue candidate first, then by measure. ``()`` states that a measure
         has no use-stage activities; a measure that is not listed is reported as
-        missing.
+        missing. Entries here replace Data's defaults for the same key.
     water : mapping of int to float, optional
         Annual water use in m³ per state: 0 is the baseline, 1..n the steps.
         Leave out to count no B7.
     water_factor : WaterFactor, optional
-        Needed with ``water``.
+        For ``water``; Data's water price (carbon still unknown) by default.
     discount_rate, price_escalation : float, optional
         Real annual rates for ``present_value``, as in ``CostSettings``.
     currency : str, optional
-        The currency of the declared costs, kept with the result.
+        The currency of the declared costs, kept with the result; Data's (SEK)
+        when its defaults are used.
+    defaults : bool, optional
+        Start from epsm_data's sourced use-stage values
+        (``epsm_data.lifecycle.load_use_stage``). True by default; False uses
+        only what is passed.
 
     Returns
     -------
@@ -445,7 +498,7 @@ def assess_use_stage(
     >>> building = Building(preset="illustrative-reference")
     >>> result = assess_use_stage(
     ...     building, AssessmentSettings(50), water={0: 100.0},
-    ...     water_factor=WaterFactor(0.3, 40.0, "Example utility"))
+    ...     water_factor=WaterFactor(0.3, 40.0, "Example utility"), defaults=False)
     >>> row = result.table()[0]
     >>> row["B7_kgco2e"], row["cost"]
     (1500.0, 200000.0)
@@ -454,7 +507,17 @@ def assess_use_stage(
         raise ValueError("building must be an epsm_core Building")
     if not isinstance(settings, AssessmentSettings):
         raise ValueError("settings must be AssessmentSettings")
-    activities = dict(activities or {})
+    given = dict(activities or {})
+    activities = {}
+    found = data_defaults() if defaults else None
+    if found is not None:
+        default_activities, default_water, default_currency = found
+        activities.update(default_activities)
+        if water_factor is None:
+            water_factor = default_water
+        if currency is None:
+            currency = default_currency
+    activities.update(given)
     for key, declared in activities.items():
         if not isinstance(declared, tuple) or not all(
             isinstance(item, UseActivity) for item in declared
@@ -515,9 +578,10 @@ def assess_use_stage(
         "stage_years": list(settings.stage_years),
         "discount_rate": discount_rate,
         "price_escalation": price_escalation,
+        "defaults": found is not None,
         "activities": {
             key: [item.to_dict() for item in declared]
-            for key, declared in activities.items()
+            for key, declared in given.items()
         },
         "water": None if water is None else {str(k): v for k, v in water.items()},
         "water_factor": None if water_factor is None else water_factor.to_dict(),
