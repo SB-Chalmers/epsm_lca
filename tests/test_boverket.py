@@ -162,14 +162,25 @@ def test_data_end_of_life_factors_complete_a_window_replacement():
 
 
 def test_a_declaration_with_whole_a5_counts_where_a51_is_asked():
+    from epsm_core import Building, Footprint, GeometrySpec, RoofSpec
     from epsm_core.measures import apply_candidates
     from epsm_data import RenovationCatalogue
-    from test_renovation_cost import building
 
     catalogue = Catalogue.load()
     renovations = RenovationCatalogue.load(catalogue)
+
+    # Attic insulation needs a cold attic; the shared test building has a flat roof.
+    with_attic = Building(
+        preset="illustrative-reference",
+        geometry=GeometrySpec.from_footprint(
+            Footprint.rectangle(20, 12),
+            storeys=3,
+            storey_height_m=2.8,
+            roof=RoofSpec(shape="gable", pitch_deg=27, topology="cold_attic"),
+        ),
+    )
     insulated = apply_candidates(
-        building(catalogue),
+        with_attic,
         renovations.get("insulate_roof.attic_loose_glass_wool_200"),
     )
     wool = next(

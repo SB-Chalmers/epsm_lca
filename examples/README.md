@@ -12,6 +12,7 @@ installed package.
 | [03 Two steps](03_two_renovation_steps.ipynb) | Calculate each step, cumulative materials and baseline savings |
 | [04 Missing inputs](04_missing_inputs_and_saved_results.ipynb) | Keep removed quantities, inspect missing factors and save/reload a report |
 | [05 Catalogue and Boverket](05_use_catalogue_and_boverket.ipynb) | Use real Data factors, source references and window area conversions |
+| [08 Catalogue gaps, prices and end of life](08_catalogue_gaps_prices_and_end_of_life.ipynb) | Find what the catalogue lacks, price measures from cost centres in one price year, count end of life of what is in place |
 
 Use Python 3.11+ with the [supported EPSM package combination](https://github.com/SB-Chalmers/epsm/blob/v0.3.1/compatibility.json).
 Install its tested private Core/Data distributions first, then
@@ -31,8 +32,12 @@ space heating and ventilation fans. It is not calculated by an engine. Replace
 those annual values and the energy factors with your project sources. Material
 and energy impacts are shown separately and combined for each building state.
 
-Restart and run all cells. Each notebook asserts its expected answers. To run all
-five with fresh kernels: `python scripts/run_examples.py` from the repository
+Notebook 8 uses the bundled Data catalogue, its cost-centre model and Statistics
+Sweden's price indices. It needs a Core and Data that have them; the runner
+skips it otherwise.
+
+Restart and run all cells. Each notebook asserts its expected answers. To run
+these with fresh kernels: `python scripts/run_examples.py` from the repository
 root. The runner uses the current Python and writes executed copies only under
 `build/executed-examples/`. Saved-report examples use temporary directories and
 clean up afterwards; no persistent study files are overwritten.

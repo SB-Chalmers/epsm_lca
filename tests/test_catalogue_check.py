@@ -81,3 +81,41 @@ def test_table_exports_and_bad_input_is_refused(check, tmp_path):
     assert "insulate_wall.stone_wool_200" in text
     with pytest.raises(ValueError, match="without renovation steps"):
         check_catalogue("building", renovations)
+
+
+def test_cost_model_prices_what_the_catalogue_does_not():
+    renovation = pytest.importorskip("epsm_data.renovation")
+    lifecycle = pytest.importorskip("epsm_data.lifecycle")
+    if not hasattr(renovation, "load_cost_model") or not hasattr(
+        lifecycle, "load_cost_indices"
+    ):
+        pytest.skip("this Data release has no cost model or price indices")
+    from epsm_lca import CostSettings
+
+    library = Catalogue.load()
+    renovations = RenovationCatalogue.load(library)
+    model = renovation.load_cost_model()
+    plain = CostSettings.from_catalogue(renovations, price_year=2026)
+    filled = CostSettings.from_catalogue(renovations, price_year=2026, cost_model=model)
+    unpriced = [c for c in renovations if c.cost is None]
+    assert unpriced, "the catalogue prices everything; pick another case"
+    for candidate in renovations:
+        key = candidate.candidate_id
+        if candidate.cost is not None and candidate.cost.coverage == "complete":
+            assert filled.estimates[key] == plain.estimates[key]
+        elif key in model.priced():
+            expected = model.estimate(candidate).at_price_year(
+                2026, lifecycle.load_cost_indices()
+            )
+            assert filled.estimates[key] == expected
+            assert filled.estimates[key].coverage == "complete"
+        else:
+            assert filled.estimates.get(key) == plain.estimates.get(key)
+    result = check_catalogue(
+        building(library),
+        renovations,
+        catalogue=library,
+        price_year=2026,
+        cost_model=model,
+    )
+    assert not result.gaps("price") and not result.gaps("unpriced scope")

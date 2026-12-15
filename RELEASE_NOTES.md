@@ -1,5 +1,12 @@
 # Unreleased
 
+`CostSettings.from_catalogue(renovations, cost_model=)` and
+`check_catalogue(..., cost_model=)` price every measure that has no whole
+catalogue price from Data's public cost-centre model. A new how-to page,
+`docs/catalogue-prices-and-end-of-life.md`, and notebook 08 work through the
+catalogue check, the price model, one price year and end of life on one
+building. (#94, #95)
+
 The package is ready for PyPI: the version is written in `pyproject.toml`, the
 metadata names authors, keywords and classifiers, and a `v*` tag builds the
 distributions and publishes them through trusted publishing. The citation file

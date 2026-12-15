@@ -106,6 +106,7 @@ values are `None` with a stated reason, never zero. Only `export()` and
 `RenovationResult.save()` write files.
 
 - [Guide](docs/guide.md)
+- [How to check a catalogue, price it in one year and count end of life](docs/catalogue-prices-and-end-of-life.md)
 - [Calculation rules](docs/calculation.md)
 - [Energy factors and prices](docs/energy-factors.md)
 - [Migration notes](docs/migration.md)
