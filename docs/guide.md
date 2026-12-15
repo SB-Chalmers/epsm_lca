@@ -352,6 +352,31 @@ A kind without a price leaves the replacement cost and the global cost
 incomplete. `check_basis` reports when carbon and cost describe the existing
 components differently.
 
+## One price year
+
+Catalogue prices come from sources of different years. A step that mixes them is
+reported as incomplete, because adding 2013 and 2023 money is not a total. Choose
+one price year and every estimate is moved to it, each cost item with the price
+index of its own cost centre (materials, labour, plant, transport, overheads):
+
+```python
+cost_settings = CostSettings.from_catalogue(renovations, price_year=2026)
+```
+
+The indices are Statistics Sweden's construction cost index, read from
+`epsm_data.lifecycle.load_cost_indices()`; pass `price_indices=` for your own.
+A price year after the last published index year needs a stated trend, one
+number or one per cost centre:
+
+```python
+CostSettings.from_catalogue(
+    renovations, price_year=2030, price_growth={"material": 0.03, "labour": 0.02, ...}
+)
+```
+
+Each moved estimate carries a note that names the indices. Labour hours are
+quantities and do not change.
+
 ## Staged packages: steps in calendar years
 
 A staged package does its steps in different years, for example the envelope

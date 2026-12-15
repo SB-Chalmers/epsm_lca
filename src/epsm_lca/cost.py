@@ -37,7 +37,10 @@ from .indicators import payback_years
 from .profiles import FactorProfile, FactorTrajectory
 from .replacement import ServiceLife, installations, life_for
 
-CATEGORIES = ("material", "labour", "subcontractor", "overhead")
+try:  # Data lists the cost centres; older releases have four.
+    from epsm_data.renovation.candidates import COST_CATEGORIES as CATEGORIES
+except ImportError:  # pragma: no cover - depends on the installed Data release
+    CATEGORIES = ("material", "labour", "subcontractor", "overhead")
 PRICE_BASES = {
     "m2": "area_m2",
     "kg": "mass_kg",
@@ -248,8 +251,39 @@ class CostSettings:
         return differences
 
     @classmethod
-    def from_catalogue(cls, renovations, *, currency="SEK", **choices):
-        """Collect the estimates and service lives of a loaded RenovationCatalogue."""
+    def from_catalogue(
+        cls,
+        renovations,
+        *,
+        currency="SEK",
+        price_year=None,
+        price_indices=None,
+        price_growth=None,
+        building_type="multi_family",
+        **choices,
+    ):
+        """Collect the estimates and service lives of a loaded RenovationCatalogue.
+
+        Parameters
+        ----------
+        renovations : epsm_data.RenovationCatalogue
+        currency : str, optional
+        price_year : int, optional
+            Move every estimate to this year's prices, each cost item with the
+            index of its own category (material, labour and so on). Without it
+            the estimates keep their own price years, and a step that mixes
+            years is reported as incomplete.
+        price_indices : epsm_data.lifecycle.CostIndices, optional
+            Index series per cost centre; Data's bundled series by default.
+        price_growth : float or mapping of str to float, optional
+            Yearly price change assumed after the last published index year, as
+            a fraction, for all categories or per category. Needed only when
+            ``price_year`` is later than the series.
+        building_type : str, optional
+            ``"multi_family"`` or ``"single_family"`` index series.
+        **choices
+            Other ``CostSettings`` fields.
+        """
         lives = {
             c.candidate_id: ServiceLife(
                 c.service_life_years,
@@ -259,11 +293,29 @@ class CostSettings:
             if c.service_life_years is not None
         }
         choices["service_lives"] = {**lives, **choices.get("service_lives", {})}
-        return cls(
-            {c.candidate_id: c.cost for c in renovations if c.cost is not None},
-            currency=currency,
-            **choices,
-        )
+        estimates = {c.candidate_id: c.cost for c in renovations if c.cost is not None}
+        if price_year is not None:
+            if price_indices is None:
+                try:
+                    from epsm_data.lifecycle import load_cost_indices
+                except ImportError:
+                    raise ValueError(
+                        "price_year needs price_indices: the installed epsm_data "
+                        "has no cost indices"
+                    ) from None
+                price_indices = load_cost_indices()
+            estimates = {
+                key: estimate.at_price_year(
+                    price_year,
+                    price_indices,
+                    building=building_type,
+                    growth=price_growth,
+                )
+                for key, estimate in estimates.items()
+            }
+        elif price_indices is not None or price_growth is not None:
+            raise ValueError("price_indices and price_growth need a price_year")
+        return cls(estimates, currency=currency, **choices)
 
 
 @dataclass(frozen=True)
@@ -1142,7 +1194,8 @@ def assess_renovation_cost(
                 )
         if len(years) > 1:
             requirements.append(
-                "Estimates use different price years; no indexation is applied"
+                "Estimates use different price years; choose one with "
+                "CostSettings.from_catalogue(..., price_year=)"
             )
         by_category = {
             c: finite_sum(line["cost"] for line in lines if line["category"] == c)
