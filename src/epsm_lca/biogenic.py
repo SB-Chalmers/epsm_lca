@@ -296,9 +296,7 @@ def assess_biogenic(building, *, catalogue=None, renovations=None):
     if not isinstance(building, Building):
         raise ValueError("building must be an epsm_core Building")
     stages = tuple(building.stages)
-    original = tuple(
-        stages[0].before.quantities() if stages else building.quantities()
-    )
+    original = tuple(stages[0].before.quantities() if stages else building.quantities())
     flows = [(original, ())]
     for stage in stages:
         flows.append(flow_rows(stage.material_flows))

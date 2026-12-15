@@ -1,3 +1,12 @@
+# Unreleased
+
+`assess_biogenic(building, catalogue=)` reports biogenic carbon on its own line,
+never added to the GWP-GHG totals: per step, the uptake of what is installed
+(negative) and the release of what is removed (positive), in kg CO2, from
+Boverket's biogenic carbon content times 44/12. `BiogenicResult` has the same
+`table()`, `summary()`, `export()` and `to_dataframe()` as the other results.
+(#47)
+
 # 0.6.0 (unreleased)
 
 `CostSettings` prints as one short line: how many estimates and carrier prices it

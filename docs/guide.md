@@ -111,7 +111,8 @@ kg/m² conversion. Their unknown physical mass remains unknown.
 Boverket's **A5.1 covers installation waste**, not the entire A5 stage. This helper
 therefore selects A1A3, A4, A5.1 and C1–C4; it does not silently claim complete A5
 coverage. The source, chosen production column and conversion remain recorded.
-The bundled GWP-GHG AR4 values are used as supplied; biogenic timing is not added.
+The bundled GWP-GHG AR4 values are used as supplied, without biogenic carbon;
+`assess_biogenic` reports that on its own line (see below).
 A product declaration that gives construction (A5) as one number is counted in
 full where A5.1 is asked, and its source says so.
 
@@ -401,6 +402,28 @@ today's waste handling, not that of the year the building comes down. A part
 without factors, such as the building's existing heating equipment, leaves
 `total_kgco2e` as None; `known_kgco2e` and the covered share of the mass show
 how much was counted.
+
+## Biogenic carbon, on its own line
+
+The GWP-GHG values above leave out the carbon that wood and other bio-based
+products hold, as Boverket's do. `assess_biogenic` reports it separately and
+never adds it to a climate total:
+
+```python
+from epsm_lca import assess_biogenic
+
+bio = assess_biogenic(renovated, catalogue=catalogue)
+bio.table()      # per step: uptake_kgco2 (negative), release_kgco2, net_kgco2
+bio.summary()    # path totals, and in_place_kgco2: what the building still holds
+```
+
+Step 0 counts the original building as installed, so its uptake is the carbon
+stored in it. Each renovation step takes up the carbon of what it installs and
+releases that of what it removes. The values are kg of CO2, from Boverket's
+biogenic carbon content (kg of carbon per kg of product) times 44/12. A part
+without a value, such as equipment with no climate record or a product with an
+external declaration, leaves that step's value as None and is named in
+`missing`.
 
 ## What the catalogue lacks
 
