@@ -17,6 +17,7 @@ from .renovation import assess_renovation
 from .renovation_result import RenovationResult
 from .result import LCAResult
 from .settings import AssessmentSettings
+from .use_stage import UseStageResult, assess_use_stage
 
 _logger = logging.getLogger(__name__)
 if not any(isinstance(handler, logging.NullHandler) for handler in _logger.handlers):
@@ -32,6 +33,7 @@ __all__ = [
     "assess_renovation_cost",
     "assess_pathway",
     "assess_end_of_life",
+    "assess_use_stage",
     "check_catalogue",
     "AssessmentSettings",
     "CostSettings",
@@ -42,6 +44,7 @@ __all__ = [
     "RenovationCostResult",
     "PathwayResult",
     "EndOfLifeResult",
+    "UseStageResult",
     "CatalogueCheck",
     "__version__",
 ]

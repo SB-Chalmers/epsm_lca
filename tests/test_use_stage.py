@@ -10,7 +10,7 @@ from test_renovation_cost import building
 
 from epsm_lca import AssessmentSettings
 from epsm_lca.use_stage import (
-    UseActivity,
+    UseStageActivity,
     UseStageResult,
     WaterFactor,
     assess_use_stage,
@@ -38,14 +38,14 @@ def drivers(building, step, measure):
 
 
 def declarations(**extra):
-    window_care = UseActivity(
+    window_care = UseStageActivity(
         "B2", "window_area_m2", 0.5, 20.0, source="Test value", description="Paint"
     )
     return {
         WINDOWS: (window_care,),
         BETTER_WINDOWS: (window_care,),
         WALL: (
-            UseActivity(
+            UseStageActivity(
                 "B5", "element_area_m2", 2.0, 100.0, interval_years=15, source="Test"
             ),
         ),
@@ -107,7 +107,7 @@ def test_undeclared_measures_are_missing_and_empty_means_none(steps):
 
 def test_unknown_cost_keeps_carbon(steps):
     one, *_ = steps
-    leak = UseActivity("B1", "window_area_m2", 0.1, None, source="Test")
+    leak = UseStageActivity("B1", "window_area_m2", 0.1, None, source="Test")
     result = assess_use_stage(
         one, AssessmentSettings(10), declarations(**{WINDOWS: (leak,)})
     )
@@ -156,15 +156,19 @@ def test_round_trip_and_repr(steps):
 
 def test_declarations_are_checked():
     with pytest.raises(ValueError, match="B4 is replacement"):
-        UseActivity("B4", "window_area_m2", 1.0, 1.0, source="x")
+        UseStageActivity("B4", "window_area_m2", 1.0, 1.0, source="x")
     with pytest.raises(ValueError, match="Unknown quantity driver"):
-        UseActivity("B2", "windows", 1.0, 1.0, source="x")
+        UseStageActivity("B2", "windows", 1.0, 1.0, source="x")
     with pytest.raises(ValueError, match="carbon, cost or both"):
-        UseActivity("B2", "window_area_m2", None, None, source="x")
+        UseStageActivity("B2", "window_area_m2", None, None, source="x")
     with pytest.raises(ValueError, match="interval must be positive"):
-        UseActivity("B5", "window_area_m2", 1.0, None, source="x", interval_years=0)
-    activity = UseActivity("B3", "building", 1.0, 2.0, source="x", interval_years=5)
-    assert UseActivity.from_dict(activity.to_dict()) == activity
+        UseStageActivity(
+            "B5", "window_area_m2", 1.0, None, source="x", interval_years=0
+        )
+    activity = UseStageActivity(
+        "B3", "building", 1.0, 2.0, source="x", interval_years=5
+    )
+    assert UseStageActivity.from_dict(activity.to_dict()) == activity
     assert replace(activity, interval_years=None).times(7.5) == 7.5
     with pytest.raises(ValueError, match="must not be negative"):
         WaterFactor(-1.0, None, "x")
@@ -187,3 +191,18 @@ def test_data_defaults_fill_what_is_not_passed(steps):
     # A passed declaration replaces Data's.
     mine = assess_use_stage(one, AssessmentSettings(50), {WINDOWS: ()})
     assert not any(WINDOWS in r for r in mine.table()[1]["requirements"])
+
+
+def test_result_has_the_shared_shape_and_is_exported(steps, tmp_path):
+    import epsm_lca
+
+    assert epsm_lca.assess_use_stage is assess_use_stage
+    assert epsm_lca.UseStageResult is UseStageResult
+    result = assess_use_stage(steps[1], AssessmentSettings(50), declarations())
+    path = result.export(tmp_path / "use_stage.csv")
+    assert path.read_text(encoding="utf-8").splitlines()[0].startswith("step,")
+    with pytest.raises(FileExistsError):
+        result.export(path)
+    pandas = pytest.importorskip("pandas")
+    frame = result.to_dataframe()
+    assert isinstance(frame, pandas.DataFrame) and len(frame) == len(result.table())

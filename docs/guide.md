@@ -389,15 +389,15 @@ B5 refurbishment are declared per catalogue candidate (or measure) as carbon and
 per unit of one of the measure's quantity drivers, each year or every so many years:
 
 ```python
-from epsm_lca.use_stage import UseActivity, WaterFactor, assess_use_stage
+from epsm_lca.use_stage import UseStageActivity, WaterFactor, assess_use_stage
 
 activities = {
     "replace_window.u_0_90": (
-        UseActivity("B2", "window_area_m2", 0.5, 20.0, source="...",
+        UseStageActivity("B2", "window_area_m2", 0.5, 20.0, source="...",
                     description="Repaint frames"),
     ),
     "insulate_wall.stone_wool_200": (
-        UseActivity("B5", "element_area_m2", 2.0, 100.0, interval_years=15,
+        UseStageActivity("B5", "element_area_m2", 2.0, 100.0, interval_years=15,
                     source="..."),
     ),
     "seal_envelope.renovated_joints": (),   # declared: nothing to count

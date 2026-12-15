@@ -29,6 +29,7 @@ from types import MappingProxyType
 from epsm_core import Building
 
 from ._pathway import stage_schedule
+from ._tables import TableMethods
 from ._timeline import years
 from ._validation import finite_sum, number, text
 from .replacement import installations
@@ -49,7 +50,7 @@ def _optional(value, label):
 
 
 @dataclass(frozen=True)
-class UseActivity:
+class UseStageActivity:
     """A sourced B1, B2, B3 or B5 activity of one renovation measure.
 
     ``kgco2e`` and ``cost`` are per unit of ``driver`` (a Core quantity driver
@@ -61,11 +62,11 @@ class UseActivity:
 
     Examples
     --------
-    >>> service = UseActivity("B2", "heating_capacity_kw", 1.5, 120.0,
+    >>> service = UseStageActivity("B2", "heating_capacity_kw", 1.5, 120.0,
     ...                       source="Manufacturer service plan")
     >>> service.times(10.0)
     10.0
-    >>> UseActivity("B5", "element_area_m2", 4.0, None, interval_years=15,
+    >>> UseStageActivity("B5", "element_area_m2", 4.0, None, interval_years=15,
     ...             source="Catalogue assumption").times(40.0)
     2
     """
@@ -177,7 +178,7 @@ def data_defaults():
     """Data's sourced use-stage values: ``(activities, water_factor, currency)``.
 
     ``activities`` maps each renovation candidate that Data declares (sourced or
-    assumed) to its ``UseActivity`` tuple; candidates Data has no source for are
+    assumed) to its ``UseStageActivity`` tuple; candidates Data has no source for are
     left out, so they are reported as missing. Returns None with an epsm_data
     release that has no use-stage values.
     """
@@ -195,7 +196,7 @@ def data_defaults():
             f"{entry.status}"
         )
         activities[candidate_id] = tuple(
-            UseActivity(
+            UseStageActivity(
                 item.module,
                 item.driver,
                 item.kgco2e,
@@ -357,7 +358,7 @@ def _total(records, field, module=None):
     return finite_sum(values) if values else 0.0
 
 
-class UseStageResult:
+class UseStageResult(TableMethods):
     """B1, B2, B3, B5 and B7 carbon and cost for the baseline and every step.
 
     Row ``n`` is the building through step ``n``, as in ``RenovationResult``:
@@ -451,7 +452,7 @@ class UseStageResult:
 def assess_use_stage(
     building: Building,
     settings: AssessmentSettings,
-    activities: Mapping[str, tuple[UseActivity, ...]] | None = None,
+    activities: Mapping[str, tuple[UseStageActivity, ...]] | None = None,
     *,
     water: Mapping[int, float] | None = None,
     water_factor: WaterFactor | None = None,
@@ -469,7 +470,7 @@ def assess_use_stage(
     settings : AssessmentSettings
         The period and, on a dated pathway, ``start_year`` or ``stage_years``.
     activities : mapping, optional
-        ``{candidate_id or measure_id: (UseActivity, ...)}``, looked up by
+        ``{candidate_id or measure_id: (UseStageActivity, ...)}``, looked up by
         catalogue candidate first, then by measure. ``()`` states that a measure
         has no use-stage activities; a measure that is not listed is reported as
         missing. Entries here replace Data's defaults for the same key.
@@ -520,9 +521,9 @@ def assess_use_stage(
     activities.update(given)
     for key, declared in activities.items():
         if not isinstance(declared, tuple) or not all(
-            isinstance(item, UseActivity) for item in declared
+            isinstance(item, UseStageActivity) for item in declared
         ):
-            raise ValueError(f"{key}: activities must be a tuple of UseActivity")
+            raise ValueError(f"{key}: activities must be a tuple of UseStageActivity")
     if water is not None:
         water = dict(water)
         for state, volume in water.items():

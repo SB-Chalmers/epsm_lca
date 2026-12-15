@@ -60,7 +60,7 @@ Use stage: B1, B2, B3, B5 and B7
 
 .. autofunction:: epsm_lca.use_stage.data_defaults
 
-.. autoclass:: epsm_lca.use_stage.UseActivity
+.. autoclass:: epsm_lca.use_stage.UseStageActivity
    :members: times, occurrences, to_dict, from_dict
 
 .. autoclass:: epsm_lca.use_stage.WaterFactor
