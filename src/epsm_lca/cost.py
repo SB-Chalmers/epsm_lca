@@ -146,6 +146,14 @@ class CostSettings:
     existing_prices: Mapping[str, ComponentPrice] = field(default_factory=dict)
     removal_prices: Mapping[str, ComponentPrice] = field(default_factory=dict)
 
+    def __repr__(self):
+        period = "None" if self.period_years is None else f"{self.period_years:g}"
+        return (
+            f"CostSettings(estimates={len(self.estimates)}, currency={self.currency!r}, "
+            f"carriers={len(self.carrier_prices)}, period_years={period}, "
+            f"discount_rate={self.discount_rate:g}; try assess_renovation_cost(...))"
+        )
+
     def __post_init__(self):
         if self.existing is not None and not isinstance(
             self.existing, ExistingComponents

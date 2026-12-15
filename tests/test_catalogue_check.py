@@ -119,3 +119,19 @@ def test_cost_model_prices_what_the_catalogue_does_not():
         cost_model=model,
     )
     assert not result.gaps("price") and not result.gaps("unpriced scope")
+
+
+def test_cost_settings_print_as_one_short_line_with_a_next_step():
+    from epsm_lca import CostSettings
+
+    renovations = RenovationCatalogue.load(Catalogue.load())
+    catalogue = CostSettings.from_catalogue(
+        renovations, period_years=50, discount_rate=0.03
+    )
+    for settings in (CostSettings({}), catalogue):
+        text = repr(settings)
+        assert "\n" not in text and len(text) <= 160, text
+        assert text.endswith("; try assess_renovation_cost(...))"), text
+    assert (
+        f"estimates={len(catalogue.estimates)}" in text and "discount_rate=0.03" in text
+    )

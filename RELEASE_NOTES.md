@@ -1,5 +1,9 @@
 # 0.6.0 (unreleased)
 
+`CostSettings` prints as one short line: how many estimates and carrier prices it
+holds, the currency, the period and the discount rate, and the next step. It used
+to print every estimate. (#113)
+
 `EndOfLifeResult.plot()` draws the known end-of-life impact per module, C1 to C4, and
 labels a module with no known value, so the result has the same `table()`, `plot()`,
 `export()` and `to_dataframe()` as the other results. (#111)
