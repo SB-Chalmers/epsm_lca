@@ -1,5 +1,9 @@
 # Unreleased
 
+Data no longer ships EPD values. A measure whose climate factor comes from an
+EPD is reported with that factor missing until the value is fetched with
+`epsm-catalogue --epd-fetch all`; the guide and the catalogue how-to say so. (#102)
+
 `CostSettings(removal_prices=...)` prices the work of taking out existing
 equipment that a stage removes, by product ID. The amount is part of the stage's
 investment (labour) and is given on its own as `StageCost.removal`. (#96)

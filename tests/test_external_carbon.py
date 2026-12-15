@@ -54,11 +54,9 @@ def test_sand_proxy_survives_saved_building_and_keeps_missing_modules(
     sand = next(row for row in building.quantities() if row.material_id == SAND_ID)
     assert sand.material.boverket_id is None
     assert sand.material.carbon_reference.identifier == TAGENE_ID
-    assert dict(sand.material.carbon_reference.modules) == {
-        "A1A3": 0.002,
-        "A4": None,
-        "A5": None,
-    }
+    declared = dict(sand.material.carbon_reference.modules)
+    assert declared["A1A3"] is not None
+    assert declared == {"A1A3": declared["A1A3"], "A4": None, "A5": None}
     settings = AssessmentSettings.from_building(
         building,
         period_years=30,
@@ -69,7 +67,7 @@ def test_sand_proxy_survives_saved_building_and_keeps_missing_modules(
     )
     factors = settings.material_factors[SAND_ID]
     assert set(factors) == {"A1A3"}
-    assert factors["A1A3"].value == pytest.approx(0.002)
+    assert factors["A1A3"].value == pytest.approx(declared["A1A3"])
     assert factors["A1A3"].unit == "kg"
     source = factors["A1A3"].source
     assert TAGENE_ID in source and "proxy" in source.lower()
@@ -87,7 +85,7 @@ def test_sand_proxy_survives_saved_building_and_keeps_missing_modules(
     assert contributions and {row["module"] for row in contributions} == {"A1A3"}
     assert sum(row["gwp_kgco2e"] for row in contributions) == pytest.approx(
         sum(row.mass_kg for row in building.quantities() if row.material_id == SAND_ID)
-        * 0.002
+        * declared["A1A3"]
     )
 
 
@@ -158,7 +156,9 @@ def test_source_id_only_reference_uses_explicitly_supplied_catalogue(monkeypatch
     assert SAND_ID not in building_factors(building)
     factors = building_factors(building, catalogue=catalogue)[SAND_ID]
     assert set(factors) == {"A1A3"}
-    assert factors["A1A3"].value == pytest.approx(0.002)
+    assert factors["A1A3"].value == pytest.approx(
+        sand.material.carbon_reference.modules["A1A3"]
+    )
 
 
 def test_saved_reference_cannot_disagree_with_supplied_catalogue(monkeypatch):
