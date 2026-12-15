@@ -56,6 +56,11 @@ keyed by the material's carbon record. A window's factors are converted to
 kg CO2e/m² with the same kg/m² conversion as its production factors. A factor
 that the material's own reference declares takes precedence.
 
+`assess_end_of_life` multiplies every occurrence that Core lists as in place
+(`Building.end_of_life_quantities`) by its C1–C4 factors. Removed parts are not
+in that list, so a renovation result and this result together count each part
+once. The result is reported on its own and is not discounted or dated.
+
 With `include_replacements=True`, renovation work still present in a state is
 replaced `ceil(period / service life) − 1` times, at years L, 2L and so on (EN
 15978). Each replacement counts the selected installation (A) and removal (C)
