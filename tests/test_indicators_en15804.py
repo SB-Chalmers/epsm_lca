@@ -21,13 +21,14 @@ from test_external_carbon import SAND_ID, TAGENE_ID, office_building  # noqa: E4
 
 
 @pytest.fixture
-def saved_epd(tmp_path):
-    # Values per tonne as printed in an EPD; the reference is per kg.
+def saved_epd(tmp_path, monkeypatch):
+    # Values per tonne as printed in an EPD; the reference is per kg. The environment
+    # names the folder, so this works whatever Data calls its folder argument.
+    monkeypatch.setenv(epd.ENV_VAR, str(tmp_path))
     epd.save_resolved(
         TAGENE_ID,
         {"A1A3": 2.0},
         per_declared_unit=1000,
-        folder=tmp_path,
         indicators={"AP": {"A1A3": 4.0, "A5": 1.0}, "PENRT": {"A1A3": 30.0}},
     )
     return tmp_path
@@ -36,7 +37,7 @@ def saved_epd(tmp_path):
 def test_saved_epd_values_become_indicator_factors(saved_epd):
     catalogue = Catalogue.load()
     building = office_building(catalogue)
-    factors = material_indicator_factors(building, "AP", folder=saved_epd)
+    factors = material_indicator_factors(building, "AP", directory=saved_epd)
     assert set(factors) == {SAND_ID}
     sand = factors[SAND_ID]
     assert sand["A1A3"].value == pytest.approx(0.004)
@@ -44,10 +45,10 @@ def test_saved_epd_values_become_indicator_factors(saved_epd):
     assert "EN 15804 AP (mol H+ eq)" in sand["A1A3"].source
     assert "proxy for" in sand["A1A3"].source
     assert sand["A5.1"].value == pytest.approx(0.001)  # whole A5, as for climate
-    assert material_indicator_factors(building, "ODP", folder=saved_epd) == {}
+    assert material_indicator_factors(building, "ODP", directory=saved_epd) == {}
 
 
-def test_materials_without_the_indicator_are_missing_not_zero(saved_epd):
+def test_materials_without_the_indicator_are_missing_not_zero(saved_epd, tmp_path):
     catalogue = Catalogue.load()
     building = office_building(catalogue)
     settings = AssessmentSettings.from_building(
@@ -59,8 +60,17 @@ def test_materials_without_the_indicator_are_missing_not_zero(saved_epd):
         material_modules=("A1A3",),
     )
     climate = assess_renovation(building, settings)
-    result = assess_indicators(building, settings, ["AP", "PENRT"], folder=saved_epd)
+    result = assess_indicators(building, settings, ["AP", "PENRT"], directory=saved_epd)
     assert result.indicators == ("AP", "PENRT")
+    # The shared results shape, and the same top-level names as the other assessments.
+    import epsm_lca
+
+    assert epsm_lca.assess_indicators is assess_indicators
+    assert epsm_lca.IndicatorResult is IndicatorResult
+    written = result.export(tmp_path / "indicators.csv")
+    assert (
+        len(written.read_text(encoding="utf-8").splitlines()) == len(result.table()) + 1
+    )
     assert not result.complete
     ap = result.result("AP")
     # Boverket materials have climate values only, so AP is missing for them.

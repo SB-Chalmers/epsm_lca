@@ -21,6 +21,7 @@ from types import MappingProxyType
 from epsm_core import Building
 from epsm_data import Catalogue, EnvironmentalFactor
 
+from ._tables import TableMethods
 from .boverket import _external_reference
 from .renovation import assess_renovation
 from .renovation_result import RenovationResult
@@ -77,7 +78,7 @@ def material_indicator_factors(
     indicator: str,
     *,
     catalogue: Catalogue | None = None,
-    folder=None,
+    directory=None,
 ) -> dict[str, dict[str, EnvironmentalFactor]]:
     """Factors of one indicator for every material whose EPD values are saved.
 
@@ -95,7 +96,7 @@ def material_indicator_factors(
         A code from ``epsm_data.sources.epd.INDICATORS``, for example ``"AP"``.
     catalogue : epsm_data.Catalogue, optional
         Loaded catalogue for references named only by identifier.
-    folder : path, optional
+    directory : path, optional
         Folder of saved EPD values; Data's EPD folder by default.
 
     Returns
@@ -119,7 +120,7 @@ def material_indicator_factors(
         reference = _external_reference(row.material, dict(row.factor_refs), catalogue)
         if reference is None:
             continue
-        saved = epd.load_resolved_indicators(reference.identifier, folder) or {}
+        saved = epd.load_resolved_indicators(reference.identifier, directory) or {}
         values = {
             module: value
             for module, value in saved.get(indicator, {}).items()
@@ -161,7 +162,7 @@ _COLUMNS = (
 )
 
 
-class IndicatorResult:
+class IndicatorResult(TableMethods):
     """One renovation result per EN 15804 indicator, on the same steps.
 
     Each indicator's :class:`~epsm_lca.RenovationResult` keeps the field names of
@@ -271,7 +272,7 @@ def assess_indicators(
     carrier_factors: Mapping[str, Mapping[str, EnvironmentalFactor]] | None = None,
     energy=None,
     catalogue: Catalogue | None = None,
-    folder=None,
+    directory=None,
 ) -> IndicatorResult:
     """Assess EN 15804+A2 indicators beyond climate for the baseline and every step.
 
@@ -295,7 +296,7 @@ def assess_indicators(
         ``settings.include_energy`` is on; turn it off to assess materials only.
     energy : mapping of int to AnnualEnergy, optional
         As for :func:`epsm_lca.assess_renovation`.
-    catalogue, folder : optional
+    catalogue, directory : optional
         Passed to :func:`material_indicator_factors`.
 
     Returns
@@ -327,7 +328,7 @@ def assess_indicators(
             factors[code]
             if factors is not None and code in factors
             else material_indicator_factors(
-                building, code, catalogue=catalogue, folder=folder
+                building, code, catalogue=catalogue, directory=directory
             )
         )
         own = replace(
