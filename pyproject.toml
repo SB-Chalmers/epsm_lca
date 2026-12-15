@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "epsm_lca"
 # Keep in step with src/epsm_lca/_version.py (a unit test checks).
-version = "0.5.0"
+version = "0.6.0"
 description = "Climate and cost assessment of building renovations for EPSM"
 authors = [
     {name = "Sanjay Somanath"},

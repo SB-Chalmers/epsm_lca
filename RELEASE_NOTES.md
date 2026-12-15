@@ -1,4 +1,4 @@
-# Unreleased
+# 0.6.0 (unreleased)
 
 Data no longer ships EPD values; they are fetched once with
 `epsm-catalogue --epd-fetch all`. Until then loose glass wool and the low-flow
