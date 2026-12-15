@@ -381,6 +381,48 @@ nothing and leaves no gap, because removing a window or a layer is already part 
 the work that replaces it. `epsm_data`'s cost model has removal prices for heat
 generators and ventilation units (`load_cost_model().removal_cost(...)`).
 
+## Maintenance, repair, refurbishment, in-use emissions and water (B1, B2, B3, B5, B7)
+
+`epsm_lca.use_stage.assess_use_stage` counts the rest of the use stage beside
+replacement (B4) and energy (B6). B1 in-use emissions, B2 maintenance, B3 repair and
+B5 refurbishment are declared per catalogue candidate (or measure) as carbon and cost
+per unit of one of the measure's quantity drivers, each year or every so many years:
+
+```python
+from epsm_lca.use_stage import UseActivity, WaterFactor, assess_use_stage
+
+activities = {
+    "replace_window.u_0_90": (
+        UseActivity("B2", "window_area_m2", 0.5, 20.0, source="...",
+                    description="Repaint frames"),
+    ),
+    "insulate_wall.stone_wool_200": (
+        UseActivity("B5", "element_area_m2", 2.0, 100.0, interval_years=15,
+                    source="..."),
+    ),
+    "seal_envelope.renovated_joints": (),   # declared: nothing to count
+}
+use = assess_use_stage(renovated, settings, activities,
+                       water={0: 1200.0, 1: 900.0},          # m3 a year per state
+                       water_factor=WaterFactor(0.2, 45.0, "..."),
+                       discount_rate=0.03, currency="SEK")
+use.table()          # B1..B7 kg CO2e, cost and present value per step
+use.contributions(1) # every counted year or event, with its source
+```
+
+An activity counts while its measure is in the building: from the year of the step
+that installs it until a later step removes everything it installed, or the end of the
+period. A yearly activity counts each year in place, prorated for part years; one with
+`interval_years` counts each time it falls due, but not when the period ends or the
+measure is removed (as for B4). B7 is each state's annual water use while that state is
+in use, times the water factor. Carbon is not discounted; `present_value` escalates and
+discounts cost each year as `assess_renovation_cost` does.
+
+Nothing is assumed. A measure missing from `activities` is listed in the requirements
+(declare `()` for a measure with none), and an activity without a carbon or cost value
+leaves that total unknown while the other is still given. epsm_data has no use-stage
+values yet, so the declarations come from your own sources.
+
 ## End of life of what is still in place
 
 A renovation result counts the end of life (C1–C4) of the parts a step removes.

@@ -53,6 +53,19 @@ Staged packages, existing components and cost
 
 .. autoclass:: epsm_lca.cost.ComponentPrice
 
+Use stage: B1, B2, B3, B5 and B7
+--------------------------------
+
+.. autofunction:: epsm_lca.use_stage.assess_use_stage
+
+.. autoclass:: epsm_lca.use_stage.UseActivity
+   :members: times, occurrences, to_dict, from_dict
+
+.. autoclass:: epsm_lca.use_stage.WaterFactor
+
+.. autoclass:: epsm_lca.use_stage.UseStageResult
+   :members: complete, currency, table, contributions, to_dict, from_dict
+
 End of life of the building in place
 ------------------------------------
 
