@@ -139,11 +139,12 @@ Add them through `carrier_factors`; `material_factors` overrides any material.
 catalogue values and deliberately shows where broader coverage remains incomplete.
 
 A few catalogue values come from product declarations (EPDs), which Data may
-not redistribute: it ships the EPD's identifier and link, not the number. Until
-you fetch them once on your machine with `epsm-catalogue --epd-fetch all`, those
-factors are unknown and a result that needs one says which factor is missing.
-Data's `docs/sources.md` describes the command; `Catalogue.unresolved_epds`
-lists what is still open.
+not redistribute: it ships the EPD's identifier and link, not the number. Fetch
+them once on your machine with `epsm-catalogue --epd-fetch all`. Until then
+loose glass wool and the low-flow fittings use a public fallback value, named
+as such in the factor's source, so results stay complete. Data's
+`docs/sources.md` lists the fallbacks and describes the command;
+`Catalogue.unresolved_epds` lists what is still open.
 
 ## Operational impacts
 
