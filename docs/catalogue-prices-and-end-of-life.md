@@ -37,8 +37,8 @@ check.summary()
 ```
 
 ```
-{'checked': 30, 'not_applicable': 9, 'carbon_complete': 21, 'cost_complete': 11,
- 'gaps_by_kind': {'price': 7, 'unpriced scope': 4}}
+{'checked': 30, 'not_applicable': 9, 'carbon_complete': 20, 'cost_complete': 11,
+ 'gaps_by_kind': {'price': 7, 'unpriced scope': 4, 'climate factor': 1}}
 ```
 
 Each measure and each ready-made package is applied as one step and assessed
@@ -46,11 +46,12 @@ with replacements over 50 years. Read the result like this:
 
 | You see | It means |
 | --- | --- |
-| `carbon_complete` equals the measures that apply | Every installed, removed and replaced part has climate factors and a service life |
+| a measure counted in `carbon_complete` | Every part it installs, removes and replaces has climate factors and a service life |
 | gap kind `price` | The measure has no price. `check.gaps("price")` lists them |
 | gap kind `unpriced scope` | The price leaves part of the work out, which the gap names |
 | gap kind `price year` | A package mixes prices of different years. Step 3 removes it |
 | gap kind `climate factor` or `service life` | A part has no factor or no service life. The gap names the part |
+| `climate factor` on the low-flow fittings | Its value comes from product declarations (EPDs), which Data may not redistribute. Fetch them once with `epsm-catalogue --epd-fetch all` and the gap is gone |
 | `not_applicable` | The measure does not fit this building. The row gives the reason, such as a missing basement. Try a second building to cover it |
 
 `check.table()` has one row per measure and package, and
@@ -126,8 +127,8 @@ check_catalogue(
 ```
 
 ```
-{'checked': 30, 'not_applicable': 9, 'carbon_complete': 21, 'cost_complete': 21,
- 'gaps_by_kind': {}}
+{'checked': 30, 'not_applicable': 9, 'carbon_complete': 20, 'cost_complete': 21,
+ 'gaps_by_kind': {'climate factor': 1}}
 ```
 
 Use `cost_settings` as usual:

@@ -193,6 +193,11 @@ def test_core_step_years_are_used_and_can_be_overridden(case):  # noqa: F811
     assert moved.stages[1].energy_kgco2e == pytest.approx(3 * 900 + 27 * 800)
 
 
+# The catalogue's own service life may change with its sources; the dated
+# tests count from a stated 50 years.
+WALL_LIFE = {"insulate_wall.stone_wool_200": ServiceLife(50, "Teaching service life")}
+
+
 def cost_case(library):  # noqa: F811
     renovations = RenovationCatalogue.load(library, costs=overlay())
     before = building(library)
@@ -219,6 +224,7 @@ def test_a_dated_stage_is_paid_and_discounted_from_its_year(library):  # noqa: F
         carrier_prices=price,
         start_year=2027,
         stage_years=(2035,),
+        service_lives=WALL_LIFE,
     )
     result = assess_renovation_cost(after, settings, energy=energy)
     (stage,) = result.stages
@@ -284,6 +290,7 @@ def test_carbon_and_cost_replace_work_in_the_same_years(library):  # noqa: F811
         include_replacements=True,
         start_year=2027,
         stage_years=(2032,),
+        service_lives=WALL_LIFE,
     )
     lcc = CostSettings.from_catalogue(renovations, **lca.cost_basis())
     assert lcc.check_basis(lca) == []

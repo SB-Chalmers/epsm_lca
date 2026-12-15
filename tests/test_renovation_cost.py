@@ -1,5 +1,6 @@
 """Catalogue renovations: unit-rate costs per stage and carbon of installed products."""
 
+import math
 from dataclasses import replace
 
 import pytest
@@ -14,6 +15,7 @@ from epsm_lca import (
     assess_renovation,
     assess_renovation_cost,
 )
+from epsm_lca.replacement import ServiceLife
 
 RATE = {"currency": "SEK", "price_year": 2026}
 
@@ -197,8 +199,14 @@ def test_pv_and_dhw_carbon_use_area_records_and_direct_factors(library):
         include_energy=False,
     )
     area = base.effective_load_reference_area_m2
+    (fittings,) = (
+        factors["A1A3"]
+        for key, factors in settings.material_factors.items()
+        if "fitting" in key
+    )
+    assert fittings.unit == "m2" and fittings.value > 0
     assert assess_renovation(dhw, settings).stages[0].material_kgco2e == pytest.approx(
-        0.2 * area
+        fittings.value * area
     )
     assert assess_renovation_cost(dhw, CostSettings.from_catalogue(renovations)).stages[
         0
@@ -376,12 +384,21 @@ def test_catalogue_service_lives_drive_replacement_counts(library):
         include_energy=False,
         include_replacements=True,
     )
-    assert settings.service_lives["upgrade_ventilation.ftx_080"].years == 25
-    assert settings.service_lives["insulate_wall.stone_wool_200"].years == 50
+    ids = ("upgrade_ventilation.ftx_080", "insulate_wall.stone_wool_200")
+    for candidate_id in ids:
+        assert (
+            settings.service_lives[candidate_id].years
+            == renovations.get(candidate_id).service_life_years
+        )
     stage = assess_renovation(child, settings).stages[0]
     assert stage.complete
     by = dict(child.stages[0].installed_by)
-    lives = {"upgrade_ventilation.ftx_080": 2, "insulate_wall.stone_wool_200": 1}
+    # Bought again each time a service life ends before year 60.
+    lives = {
+        candidate_id: math.ceil(60 / settings.service_lives[candidate_id].years) - 1
+        for candidate_id in ids
+    }
+    assert all(count >= 1 for count in lives.values())
     expected = sum(
         c["gwp_kgco2e"] * lives.get(by[c["occurrence_id"]], 0)
         for c in stage.contributions
@@ -396,8 +413,14 @@ def test_measures_are_bought_again_when_their_service_life_ends(library):
     child = apply_candidates(
         building(library), renovations.get("insulate_wall.stone_wool_200")
     )
+    # The catalogue's own service life may change with its sources.
+    life = {"insulate_wall.stone_wool_200": ServiceLife(50, "Teaching service life")}
     settings = CostSettings.from_catalogue(
-        renovations, period_years=60, discount_rate=0.03, include_replacements=True
+        renovations,
+        period_years=60,
+        discount_rate=0.03,
+        include_replacements=True,
+        service_lives=life,
     )
     result = assess_renovation_cost(child, settings)
     baseline, after = result.replacements
@@ -417,14 +440,14 @@ def test_measures_are_bought_again_when_their_service_life_ends(library):
         1: pytest.approx(after.residual_value),
     }
     short = CostSettings.from_catalogue(
-        renovations, period_years=40, include_replacements=True
+        renovations, period_years=40, include_replacements=True, service_lives=life
     )
     brief = assess_renovation_cost(child, short).replacements[1]
     assert brief.lines == ()
     # Never replaced: 10 of 50 years are left, undiscounted at rate 0.
     assert brief.residual_value == pytest.approx(0.2 * stage.total)
     exact = CostSettings.from_catalogue(
-        renovations, period_years=50, include_replacements=True
+        renovations, period_years=50, include_replacements=True, service_lives=life
     )
     assert assess_renovation_cost(child, exact).replacements[1].residual_value == 0.0
     unknown = CostSettings(
