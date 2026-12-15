@@ -1,5 +1,9 @@
 # Unreleased
 
+Data's carrier scenarios (constant and the four Energimyndigheten long-term
+scenarios) are checked end to end through B6 and operating cost, and the guide
+names them. (#44)
+
 Cost results have `table()`, one record per row with the parts of global cost,
 and `plot()`, a stacked bar of investment, energy and replacement present values
 with the residual value and the global cost marked. `PathwayResult.plot("carbon"

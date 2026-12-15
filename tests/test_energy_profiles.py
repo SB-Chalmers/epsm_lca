@@ -311,3 +311,46 @@ def test_price_trajectory_gives_yearly_operating_cost_and_present_value():
         CostSettings({}, carrier_prices=prices, period_years=3, price_escalation=0.02)
     with pytest.raises(ValueError, match="must cover period_years"):
         CostSettings({}, carrier_prices=prices, period_years=4)
+
+
+def test_data_carrier_scenarios_drive_b6_and_operating_cost():
+    lifecycle = pytest.importorskip("epsm_data.lifecycle")
+    if not hasattr(lifecycle, "load_carrier_scenarios"):
+        pytest.skip("this epsm_data has no lifecycle datasets")
+    scenarios = lifecycle.load_carrier_scenarios()
+    try:
+        falling = scenarios.get("electricity", "climate_factor", "lokal_miljohansyn")
+        price = scenarios.get("electricity", "price", "constant")
+        price.values_for(2027, 50)
+    except (KeyError, ValueError):
+        pytest.skip("this epsm_data has no scenario values yet")
+    constant = scenarios.get("electricity", "climate_factor", "constant")
+    building = Building(preset="illustrative-reference")
+    energy = AnnualEnergy.for_building(
+        building, delivered_by_carrier={"electricity": 1000.0}, source="synthetic"
+    )
+
+    def b6(scenario):
+        grid = FactorTrajectory.from_scenario(
+            scenario, start_year=2027, period_years=50
+        )
+        settings = AssessmentSettings(50, carrier_factors={"electricity": grid})
+        report = assess_renovation(building, settings, energy={0: energy})
+        assert not report.baseline.requirements
+        (line,) = [c for c in report.baseline.contributions if c["module"] == "B6"]
+        return report.baseline.energy_kgco2e, line
+
+    flat, _ = b6(constant)
+    total, line = b6(falling)
+    yearly = falling.values_for(2027, 50)
+    assert flat == pytest.approx(1000 * 50 * constant.values_for(2027, 1)[0])
+    assert total == pytest.approx(1000 * sum(yearly)) and total < flat
+    assert line["yearly_gwp_kgco2e"][-1] == pytest.approx(1000 * yearly[-1])
+    assert falling.describe() in line["source"]
+    prices = FactorTrajectory.from_scenario(price, start_year=2027, period_years=50)
+    cost = assess_renovation_cost(
+        building,
+        CostSettings({}, carrier_prices={"electricity": prices}, period_years=50),
+        energy={0: energy},
+    ).operating[0]
+    assert cost.period == pytest.approx(1000 * sum(price.values_for(2027, 50)))
