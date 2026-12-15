@@ -20,6 +20,7 @@ from .assessment import (
     energy_impact,
     flow_rows,
     material_impact,
+    module_d_impact,
     pathway_energy_impact,
     quantity_record,
 )
@@ -201,6 +202,10 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
             stage_id=stage_id,
             requirements=gaps,
         )
+        module_d, module_d_gaps, module_d_records = module_d_impact(
+            removed, settings, step=step, stage_id=stage_id
+        )
+        material_records = (*material_records, *module_d_records)
         cumulative = (
             None
             if cumulative is None or material is None
@@ -308,6 +313,8 @@ def _assess_renovation(building, settings, *, energy=None, emit=True):
                 for part, gaps in by_part.items()
                 if gaps
             },
+            module_d_kgco2e=module_d,
+            module_d_requirements=tuple(dict.fromkeys(module_d_gaps)),
         )
         results.append(result)
         if emit:

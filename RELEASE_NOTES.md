@@ -1,3 +1,13 @@
+# Unreleased (after 0.6.0)
+
+Module D, reuse and recycling credits, can be reported beside the A to C totals
+(#48). Add `"D"` to `AssessmentSettings.material_modules` and give removed materials
+a `D` factor. Renovation steps and `RenovationResult.table()` then have
+`module_d_kgco2e`, `LCAResult` has `module_d_gwp_kgco2e` and `EndOfLifeResult` has
+`module_d_kgco2e`. None of these is added to any total, and a missing D factor
+leaves only module D unknown. Saved results without module D are unchanged. See
+[How the calculation works](docs/calculation.md).
+
 # 0.6.0 (unreleased)
 
 `CostSettings` prints as one short line: how many estimates and carrier prices it

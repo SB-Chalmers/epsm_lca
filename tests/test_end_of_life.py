@@ -124,3 +124,36 @@ def test_plot_shows_the_four_modules_and_labels_missing_ones():
     assert [text.get_text() for text in axis.texts] == ["Missing"]
     assert "incomplete" in axis.get_title()
     assert repr(result).endswith("try .table() or .plot()")
+
+
+def test_module_d_of_what_is_in_place_stays_apart(case):
+    from dataclasses import replace
+
+    from epsm_data import EnvironmentalFactor
+
+    _, renovated, settings = case
+    factors = {
+        identity: {
+            **values,
+            "D": EnvironmentalFactor(-0.1, values["C1"].unit, "D", "Synthetic"),
+        }
+        if "C1" in values
+        else dict(values)
+        for identity, values in settings.material_factors.items()
+    }
+    with_d = replace(
+        settings,
+        material_factors=factors,
+        material_modules=(*settings.material_modules, "D"),
+    )
+    plain = assess_end_of_life(renovated, settings)
+    result = assess_end_of_life(renovated, with_d)
+    assert result.known_kgco2e == pytest.approx(plain.known_kgco2e)
+    assert "module_d_kgco2e" not in plain.summary()
+    assert result.module_d_contributions
+    assert all(c["module"] == "D" for c in result.module_d_contributions)
+    assert not any(c["module"] == "D" for c in result.contributions)
+    if result.module_d_kgco2e is not None:
+        assert result.module_d_kgco2e < 0
+    else:
+        assert result.module_d_requirements

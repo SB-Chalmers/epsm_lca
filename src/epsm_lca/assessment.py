@@ -75,20 +75,35 @@ def flow_rows(flow):
 
 
 def material_impact(
-    installed, removed, settings, *, stage_id=None, step=None, requirements=()
+    installed,
+    removed,
+    settings,
+    *,
+    stage_id=None,
+    step=None,
+    requirements=(),
+    modules=None,
 ):
-    """Count each occurrence once per selected module, retaining finite evidence."""
+    """Count each occurrence once per selected module, retaining finite evidence.
+
+    A modules apply to installed rows and C modules to removed rows. ``modules``
+    overrides that choice per action, for example ``{"removed": ("D",)}``.
+    """
     missing, contributions, values = list(requirements), [], []
     for action, rows in (("installed", installed), ("removed", removed)):
-        modules = tuple(
-            m
-            for m in settings.material_modules
-            if m.startswith("A" if action == "installed" else "C")
+        selected = (
+            tuple(
+                m
+                for m in settings.material_modules
+                if m.startswith("A" if action == "installed" else "C")
+            )
+            if modules is None
+            else tuple(modules.get(action, ()))
         )
         for row in rows:
             record = quantity_record(row)
             identity = record["material_id"]
-            for module in modules:
+            for module in selected:
                 factor = settings.material_factors.get(identity, {}).get(module)
                 if factor is None:
                     missing.append(f"{identity}: factor {module} is missing")
@@ -133,6 +148,44 @@ def material_impact(
         (None if missing else total),
         tuple(dict.fromkeys(missing)),
         tuple(contributions),
+    )
+
+
+def module_d_impact(removed, settings, *, stage_id=None, step=None):
+    """Module D credits and loads of removed materials, reported on their own.
+
+    Module D covers what happens beyond the system boundary: the benefit of
+    reusing or recycling what is taken out, net of the loads of doing so
+    (EN 15978, EN 15804). It is counted only when ``"D"`` is among the
+    settings' material modules, from the material's ``D`` factor, usually
+    negative. A missing D factor makes only the D total unknown; it never
+    holds up the A to C result.
+
+    Parameters
+    ----------
+    removed : iterable
+        Removed occurrences, as for :func:`material_impact`.
+    settings : AssessmentSettings
+        Selected modules and factors.
+    stage_id, step : optional
+        Recorded on each contribution.
+
+    Returns
+    -------
+    tuple
+        ``(total, requirements, contributions)``. ``total`` is None when D is
+        not selected or a removed material lacks its D factor or quantity.
+
+    Examples
+    --------
+    >>> from epsm_lca import AssessmentSettings
+    >>> module_d_impact((), AssessmentSettings(30, include_energy=False))
+    (None, (), ())
+    """
+    if "D" not in settings.material_modules:
+        return None, (), ()
+    return material_impact(
+        (), removed, settings, stage_id=stage_id, step=step, modules={"removed": ("D",)}
     )
 
 
@@ -497,6 +550,7 @@ def assess(
             contributions.extend(records)
             if total is not None:
                 values.append(total)
+    credits, credit_gaps = [], []
     for flow in flows:
         installed, removed = flow_rows(flow)
         total, gaps, records = material_impact(
@@ -510,6 +564,19 @@ def assess(
         contributions.extend(records)
         if total is not None:
             values.append(total)
+        credit, gaps, records = module_d_impact(
+            removed, settings, stage_id=_get(flow, "stage_id"), step=_get(flow, "order")
+        )
+        credit_gaps.extend(gaps)
+        contributions.extend(records)
+        credits.append(credit)
+    module_d = (
+        None
+        if "D" not in settings.material_modules or credit_gaps or None in credits
+        else finite_sum(credits)
+        if credits
+        else 0.0
+    )
     material = finite_sum(values)
     if material is None:
         missing.append("Calculated material impact total must be finite")
@@ -533,4 +600,6 @@ def assess(
         tuple(contributions),
         include_energy=settings.include_energy,
         assessment=settings.to_dict(),
+        module_d_gwp_kgco2e=module_d,
+        module_d_requirements=tuple(dict.fromkeys(credit_gaps)),
     )
