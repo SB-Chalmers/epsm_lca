@@ -163,8 +163,9 @@ def test_data_end_of_life_factors_complete_a_window_replacement():
 
 
 def test_a_declaration_with_whole_a5_counts_where_a51_is_asked():
-    from epsm_core import Building, Footprint, GeometrySpec, RoofSpec
+    from epsm_core import Building, Footprint
     from epsm_core.measures import apply_candidates
+    from epsm_core.specs import GeometrySpec, RoofSpec
     from epsm_data import RenovationCatalogue
 
     catalogue = Catalogue.load()

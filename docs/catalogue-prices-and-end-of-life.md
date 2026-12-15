@@ -10,7 +10,8 @@ The example building is a three-storey multi-family block with Data's 1961–197
 constructions:
 
 ```python
-from epsm_core import Building, Footprint, GeometrySpec
+from epsm_core import Building, Footprint
+from epsm_core.specs import GeometrySpec
 from epsm_data import Catalogue, RenovationCatalogue
 
 catalogue = Catalogue.load()
