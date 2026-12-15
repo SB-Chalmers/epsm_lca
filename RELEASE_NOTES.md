@@ -3,6 +3,7 @@
 `CostSettings(removal_prices=...)` prices the work of taking out existing
 equipment that a stage removes, by product ID. The amount is part of the stage's
 investment (labour) and is given on its own as `StageCost.removal`. (#96)
+
 `CostSettings.from_catalogue(renovations, cost_model=)` and
 `check_catalogue(..., cost_model=)` price every measure that has no whole
 catalogue price from Data's public cost-centre model. A new how-to page,
