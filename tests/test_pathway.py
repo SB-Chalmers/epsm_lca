@@ -175,3 +175,20 @@ def test_results_share_the_table_dataframe_and_export_shape(tmp_path):
     if importlib.util.find_spec("openpyxl"):
         sheet = pandas.read_excel(result.export(tmp_path / "cost.xlsx"))
         assert list(sheet.columns) == list(frame.columns)
+
+
+def test_a_pathway_result_gives_plain_values(case):  # noqa: F811
+    import json
+
+    *_, two, settings, energy = case
+    dated = replace(settings, start_year=2027, stage_years=(2027, 2035))
+    result = assess_pathway(two, dated, energy=energy)
+    data = result.to_dict()
+    assert data["format"] == "epsm-lca-pathway/1"
+    assert [row["step"] for row in data["rows"]] == [0, 1, 2]
+    assert [row["year"] for row in data["rows"]] == [None, 2027, 2035]
+    windows = data["rows"][1]
+    assert windows["measure_ids"] == ["windows"]
+    assert windows["carbon"] == result.rows[1].carbon
+    assert windows["coverage"]["energy"] == {"status": "covered", "reasons": []}
+    assert json.loads(json.dumps(data)) == data
