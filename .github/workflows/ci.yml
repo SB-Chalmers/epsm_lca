@@ -48,6 +48,18 @@ jobs:
       run: |
         python -m pytest -q
         python -m build --wheel
+    - name: Run the README example from a clean install of the wheel
+      run: |
+        python -m venv .ci/fresh
+        .ci/fresh/bin/python -m pip install --quiet .ci/wheels/*.whl dist/*.whl
+        cd .ci && fresh/bin/python - <<'PYTHON'
+        from epsm_core import Building
+        from epsm_lca import AssessmentSettings, assess_renovation
+
+        building = Building(preset="illustrative-reference")
+        report = assess_renovation(building, AssessmentSettings(30, include_energy=False))
+        print(report.table())
+        PYTHON
   artefacts:
     uses: SB-Chalmers/epsm_development/.github/workflows/artefact-check.yml@dev
     with:
