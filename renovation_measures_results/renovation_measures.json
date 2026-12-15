@@ -1,0 +1,1202 @@
+[
+  {
+    "measure_type": "insulate_wall",
+    "candidates": [
+      "insulate_wall.stone_wool_200"
+    ],
+    "names": [
+      "Facade stone wool board, 200 mm"
+    ],
+    "drivers": {
+      "insulate_wall.stone_wool_200": {
+        "building": 1.0,
+        "element_area_m2": 752.6400000000001,
+        "floor_area_m2": 1800.0
+      },
+      "seal_envelope.renovated_joints": {
+        "building": 1.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 16,
+    "removed_rows": 0,
+    "measure_ids": [
+      "insulate_wall.stone_wool_200",
+      "seal_envelope.renovated_joints"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.1768560885608856
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 21326.807040000003,
+      "by_module": {
+        "A1A3": 19388.00640000001,
+        "A4": 541.9008,
+        "A5.1": 1396.8998400000005
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "032f1612-22c5-4848-8731-51b547fba25e",
+      "measure_ids": [
+        "insulate_wall.stone_wool_200",
+        "seal_envelope.renovated_joints"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 2935296.0000000005,
+      "present_value": 2935296.0000000005,
+      "priced_subtotal": 2935296.0000000005,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 2935296.0000000005,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "insulate_wall.stone_wool_200": 2935296.0000000005
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2023
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "insulate_wall.stone_wool_200",
+          "candidate_id": "insulate_wall.stone_wool_200",
+          "measure_type": "insulate_wall",
+          "category": "subcontractor",
+          "description": "Facade renovation with 170 mm added insulation, render finish",
+          "driver": "element_area_m2",
+          "quantity": 752.6400000000001,
+          "rate": 3900.0,
+          "cost": 2935296.0000000005,
+          "labour_hours": null,
+          "price_year": 2023,
+          "source": "BeBo (2024-01-31), Vägledning: Lönsamhet och kostnader, table of example costs; republished by Boverket, Energiguiden, Räkna på åtgärders lönsamhet"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "insulate_wall",
+    "candidates": [
+      "insulate_wall.interior_wood_fibre_70"
+    ],
+    "names": [
+      "Wood-fibre batts, 70 mm + Gypsum plasterboard, 13 mm"
+    ],
+    "drivers": {
+      "insulate_wall.interior_wood_fibre_70": {
+        "building": 1.0,
+        "element_area_m2": 752.6400000000001,
+        "floor_area_m2": 1800.0
+      },
+      "seal_envelope.renovated_joints": {
+        "building": 1.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 32,
+    "removed_rows": 0,
+    "measure_ids": [
+      "insulate_wall.interior_wood_fibre_70",
+      "seal_envelope.renovated_joints"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.1768560885608856
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 3661.3964083200003,
+      "by_module": {
+        "A1A3": 2978.000793599999,
+        "A4": 340.44917760000004,
+        "A5.1": 342.94643712
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "653cfbdc-0c69-4368-bd63-e5aed60779e8",
+      "measure_ids": [
+        "insulate_wall.interior_wood_fibre_70",
+        "seal_envelope.renovated_joints"
+      ],
+      "currency": "SEK",
+      "status": "incomplete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": null,
+      "present_value": null,
+      "priced_subtotal": 0.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 0.0,
+        "overhead": 0.0
+      },
+      "by_measure": {},
+      "labour_hours": 0.0,
+      "price_years": [],
+      "requirements": [
+        "insulate_wall.interior_wood_fibre_70: no cost estimate for insulate_wall.interior_wood_fibre_70"
+      ],
+      "lines": []
+    }
+  },
+  {
+    "measure_type": "insulate_roof",
+    "candidates": [
+      "insulate_roof.attic_loose_stone_wool_300"
+    ],
+    "names": [
+      "Attic loose stone wool, 300 mm"
+    ],
+    "drivers": {
+      "insulate_roof.attic_loose_stone_wool_300": {
+        "building": 1.0,
+        "element_area_m2": 360.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 1,
+    "removed_rows": 0,
+    "measure_ids": [
+      "insulate_roof.attic_loose_stone_wool_300"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 5024.376,
+      "by_module": {
+        "A1A3": 4838.400000000001,
+        "A4": 136.07999999999998,
+        "A5.1": 49.896
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "5485b1df-f73d-41f2-a10f-b12bc56ea776",
+      "measure_ids": [
+        "insulate_roof.attic_loose_stone_wool_300"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 162000.0,
+      "present_value": 162000.0,
+      "priced_subtotal": 162000.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 162000.0,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "insulate_roof.attic_loose_stone_wool_300": 162000.0
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2023
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "insulate_roof.attic_loose_stone_wool_300",
+          "candidate_id": "insulate_roof.attic_loose_stone_wool_300",
+          "measure_type": "insulate_roof",
+          "category": "subcontractor",
+          "description": "Loose-fill insulation blown onto the attic floor, 300 mm",
+          "driver": "element_area_m2",
+          "quantity": 360.0,
+          "rate": 450.0,
+          "cost": 162000.0,
+          "labour_hours": null,
+          "price_year": 2023,
+          "source": "BeBo (2024-01-31), Vägledning: Lönsamhet och kostnader, table of example costs; republished by Boverket, Energiguiden, Räkna på åtgärders lönsamhet"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "insulate_roof",
+    "candidates": [
+      "insulate_roof.attic_cellulose_300"
+    ],
+    "names": [
+      "Cellulose loose fill, 300 mm"
+    ],
+    "drivers": {
+      "insulate_roof.attic_cellulose_300": {
+        "building": 1.0,
+        "element_area_m2": 360.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 1,
+    "removed_rows": 0,
+    "measure_ids": [
+      "insulate_roof.attic_cellulose_300"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 2192.508,
+      "by_module": {
+        "A1A3": 2025.0,
+        "A4": 145.79999999999998,
+        "A5.1": 21.708000000000002
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "96ed2527-cdf2-4d1c-93f1-f4537ef42d3c",
+      "measure_ids": [
+        "insulate_roof.attic_cellulose_300"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 162000.0,
+      "present_value": 162000.0,
+      "priced_subtotal": 162000.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 162000.0,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "insulate_roof.attic_cellulose_300": 162000.0
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2023
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "insulate_roof.attic_cellulose_300",
+          "candidate_id": "insulate_roof.attic_cellulose_300",
+          "measure_type": "insulate_roof",
+          "category": "subcontractor",
+          "description": "Loose-fill insulation blown onto the attic floor, 300 mm",
+          "driver": "element_area_m2",
+          "quantity": 360.0,
+          "rate": 450.0,
+          "cost": 162000.0,
+          "labour_hours": null,
+          "price_year": 2023,
+          "source": "BeBo (2024-01-31), Vägledning: Lönsamhet och kostnader, table of example costs; republished by Boverket, Energiguiden, Räkna på åtgärders lönsamhet"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "insulate_basement",
+    "candidates": [
+      "insulate_basement.wall_stone_wool_40_gypsum",
+      "insulate_basement.floor_eps_45_screed_50"
+    ],
+    "names": [
+      "Stone wool internal lining, nominal 40 mm + Plaster board, 13 mm",
+      "EPS 100 floor insulation, 45 mm + Floating cement screed,50mm concrete thermal/carbon proxy"
+    ],
+    "drivers": {
+      "insulate_basement.wall_stone_wool_40_gypsum": {
+        "building": 1.0,
+        "element_area_m2": 201.6,
+        "floor_area_m2": 1800.0
+      },
+      "insulate_basement.floor_eps_45_screed_50": {
+        "building": 1.0,
+        "element_area_m2": 360.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 10,
+    "removed_rows": 0,
+    "measure_ids": [
+      "insulate_basement.wall_stone_wool_40_gypsum",
+      "insulate_basement.floor_eps_45_screed_50"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 8182.1351808,
+      "by_module": {
+        "A1A3": 7546.670784,
+        "A4": 279.951264,
+        "A5.1": 355.51313280000005
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "09e74b67-64a2-480a-990a-00be4eebaf29",
+      "measure_ids": [
+        "insulate_basement.wall_stone_wool_40_gypsum",
+        "insulate_basement.floor_eps_45_screed_50"
+      ],
+      "currency": "SEK",
+      "status": "incomplete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": null,
+      "present_value": null,
+      "priced_subtotal": 0.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 0.0,
+        "overhead": 0.0
+      },
+      "by_measure": {},
+      "labour_hours": 0.0,
+      "price_years": [],
+      "requirements": [
+        "insulate_basement.wall_stone_wool_40_gypsum: no cost estimate for insulate_basement.wall_stone_wool_40_gypsum",
+        "insulate_basement.floor_eps_45_screed_50: no cost estimate for insulate_basement.floor_eps_45_screed_50"
+      ],
+      "lines": []
+    }
+  },
+  {
+    "measure_type": "insulate_basement",
+    "candidates": [
+      "insulate_basement.ceiling_stone_wool_100"
+    ],
+    "names": [
+      "Stone wool board, 100 mm"
+    ],
+    "drivers": {
+      "insulate_basement.ceiling_stone_wool_100": {
+        "building": 1.0,
+        "element_area_m2": 360.0,
+        "floor_area_m2": 1440.0
+      }
+    },
+    "installed_rows": 1,
+    "removed_rows": 0,
+    "measure_ids": [
+      "insulate_basement.ceiling_stone_wool_100"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 5100.4800000000005,
+      "by_module": {
+        "A1A3": 4636.8,
+        "A4": 129.6,
+        "A5.1": 334.08000000000004
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "9f698b88-d944-4969-b692-e84dbb7e73d4",
+      "measure_ids": [
+        "insulate_basement.ceiling_stone_wool_100"
+      ],
+      "currency": "SEK",
+      "status": "incomplete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": null,
+      "present_value": null,
+      "priced_subtotal": 0.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 0.0,
+        "overhead": 0.0
+      },
+      "by_measure": {},
+      "labour_hours": 0.0,
+      "price_years": [],
+      "requirements": [
+        "insulate_basement.ceiling_stone_wool_100: no cost estimate for insulate_basement.ceiling_stone_wool_100"
+      ],
+      "lines": []
+    }
+  },
+  {
+    "measure_type": "replace_window",
+    "candidates": [
+      "replace_window.u_0_90"
+    ],
+    "names": [
+      "New window: Whole window U=0.9 W/(m² K), SHGC=0.35, VT=0.518"
+    ],
+    "drivers": {
+      "replace_window.u_0_90": {
+        "building": 1.0,
+        "window_area_m2": 188.1599999999999,
+        "window_count": 174.22222222222211,
+        "floor_area_m2": 1800.0
+      },
+      "seal_envelope.renovated_joints": {
+        "building": 1.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 16,
+    "removed_rows": 16,
+    "measure_ids": [
+      "replace_window.u_0_90",
+      "seal_envelope.renovated_joints"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.19421402214022143
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 18356.69767679999,
+      "by_module": {
+        "A1A3": 17969.27999999999,
+        "A4": 387.4176768,
+        "A5.1": 0.0
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "4d470ee0-8398-4593-9fa7-6c4c67146785",
+      "measure_ids": [
+        "replace_window.u_0_90",
+        "seal_envelope.renovated_joints"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 1317119.9999999993,
+      "present_value": 1317119.9999999993,
+      "priced_subtotal": 1317119.9999999993,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 1317119.9999999993,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "replace_window.u_0_90": 1317119.9999999993
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2023
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "replace_window.u_0_90",
+          "candidate_id": "replace_window.u_0_90",
+          "measure_type": "replace_window",
+          "category": "subcontractor",
+          "description": "Window replacement, wooden windows",
+          "driver": "window_area_m2",
+          "quantity": 188.1599999999999,
+          "rate": 7000.0,
+          "cost": 1317119.9999999993,
+          "labour_hours": null,
+          "price_year": 2023,
+          "source": "BeBo (2024-01-31), Vägledning: Lönsamhet och kostnader, table of example costs; republished by Boverket, Energiguiden, Räkna på åtgärders lönsamhet"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "upgrade_window",
+    "candidates": [
+      "upgrade_window.insulating_glass_inner_sash"
+    ],
+    "names": [
+      "Low-e insulating glass unit fitted in the inner sash of a coupled window"
+    ],
+    "drivers": {
+      "upgrade_window.insulating_glass_inner_sash": {
+        "building": 1.0,
+        "window_area_m2": 188.1599999999999,
+        "window_count": 174.22222222222211,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 1,
+    "removed_rows": 0,
+    "measure_ids": [
+      "upgrade_window.insulating_glass_inner_sash"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [
+      {
+        "identifier": "upgrade_window.insulating_glass_inner_sash.insulating_glass_unit.double_low_e",
+        "product_id": "insulating_glass_unit.double_low_e",
+        "description": "Double insulating glass unit (4-16-4), low-e",
+        "unit": "m2",
+        "quantity": 141.11999999999995,
+        "mass_kg": 2822.3999999999987,
+        "factor_refs": {
+          "boverket_id": "6000000175"
+        },
+        "host_element_ids": [
+          "main.r0.e0.storey.0.window",
+          "main.r0.e0.storey.1.window",
+          "main.r0.e0.storey.2.window",
+          "main.r0.e0.storey.3.window",
+          "main.r0.e1.storey.0.window",
+          "main.r0.e1.storey.1.window",
+          "main.r0.e1.storey.2.window",
+          "main.r0.e1.storey.3.window",
+          "main.r0.e2.storey.0.window",
+          "main.r0.e2.storey.1.window",
+          "main.r0.e2.storey.2.window",
+          "main.r0.e2.storey.3.window",
+          "main.r0.e3.storey.0.window",
+          "main.r0.e3.storey.1.window",
+          "main.r0.e3.storey.2.window",
+          "main.r0.e3.storey.3.window"
+        ],
+        "candidate_id": "upgrade_window.insulating_glass_inner_sash",
+        "occurrence_id": "2b7144cc-008f-4efb-b321-97c7332f1e4b"
+      }
+    ],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 5910.105599999997,
+      "by_module": {
+        "A1A3": 5503.679999999998,
+        "A4": 406.4255999999998,
+        "A5.1": 0.0
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "031b23de-d5be-490a-bde6-5c679b9c3df9",
+      "measure_ids": [
+        "upgrade_window.insulating_glass_inner_sash"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 1166591.9999999995,
+      "present_value": 1166591.9999999995,
+      "priced_subtotal": 1166591.9999999995,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 1166591.9999999995,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "upgrade_window.insulating_glass_inner_sash": 1166591.9999999995
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2023
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "upgrade_window.insulating_glass_inner_sash",
+          "candidate_id": "upgrade_window.insulating_glass_inner_sash",
+          "measure_type": "upgrade_window",
+          "category": "subcontractor",
+          "description": "Window renovation with a pane replaced by energy glass",
+          "driver": "window_area_m2",
+          "quantity": 188.1599999999999,
+          "rate": 6200.0,
+          "cost": 1166591.9999999995,
+          "labour_hours": null,
+          "price_year": 2023,
+          "source": "BeBo (2024-01-31), Vägledning: Lönsamhet och kostnader, table of example costs; republished by Boverket, Energiguiden, Räkna på åtgärders lönsamhet"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "upgrade_ventilation",
+    "candidates": [
+      "upgrade_ventilation.ftx_080"
+    ],
+    "names": [
+      "Balanced ventilation with heat recovery (FTX), effectiveness 0.80"
+    ],
+    "drivers": {
+      "upgrade_ventilation.ftx_080": {
+        "building": 1.0,
+        "floor_area_m2": 1800.0,
+        "airflow_l_s": 630.0,
+        "ahu_count": 3.0,
+        "riser_count": 6.0,
+        "supply_terminal_count": 120.0,
+        "exhaust_terminal_count": 72.0,
+        "duct_length_m": 1137.6
+      }
+    },
+    "installed_rows": 4,
+    "removed_rows": 0,
+    "measure_ids": [
+      "upgrade_ventilation.ftx_080"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [
+      {
+        "identifier": "upgrade_ventilation.ftx_080.duct.galvanised_steel_d160",
+        "product_id": "duct.galvanised_steel_d160",
+        "description": "Spiral duct, galvanised steel, Ø160",
+        "unit": "m",
+        "quantity": 1137.6,
+        "mass_kg": 2957.7599999999998,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.ftx_080",
+        "occurrence_id": "a1b2aa92-cf6c-42f4-8bda-b1fbe51714c3"
+      },
+      {
+        "identifier": "upgrade_ventilation.ftx_080.ahu.ftx_300",
+        "product_id": "ahu.ftx_300",
+        "description": "Air handling unit with heat recovery, 300 l/s",
+        "unit": "item",
+        "quantity": 3.0,
+        "mass_kg": 840.0,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.ftx_080",
+        "occurrence_id": "98ed640c-b961-445b-8519-5416e55f7acd"
+      },
+      {
+        "identifier": "upgrade_ventilation.ftx_080.terminal.supply",
+        "product_id": "terminal.supply",
+        "description": "Supply air terminal",
+        "unit": "item",
+        "quantity": 120.0,
+        "mass_kg": 60.0,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.ftx_080",
+        "occurrence_id": "5515347f-de13-4009-91ec-dbd37048d2c3"
+      },
+      {
+        "identifier": "upgrade_ventilation.ftx_080.terminal.exhaust",
+        "product_id": "terminal.exhaust",
+        "description": "Exhaust air valve",
+        "unit": "item",
+        "quantity": 72.0,
+        "mass_kg": 36.0,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.ftx_080",
+        "occurrence_id": "3e7c7db7-0f41-408a-8c48-9efeb60b6f0d"
+      }
+    ],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 14461.42464,
+      "by_module": {
+        "A1A3": 12966.2208,
+        "A4": 806.0083199999999,
+        "A5.1": 689.1955199999999
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "6dd3df2a-0860-4a2d-b8a0-31df94b1c67f",
+      "measure_ids": [
+        "upgrade_ventilation.ftx_080"
+      ],
+      "currency": "SEK",
+      "status": "incomplete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": null,
+      "present_value": null,
+      "priced_subtotal": 1050000.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 1050000.0,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "upgrade_ventilation.ftx_080": 1050000.0
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2023
+      ],
+      "requirements": [
+        "upgrade_ventilation.ftx_080: unpriced scope: supply and exhaust ductwork, room terminals, builder's work where the building has no balanced system"
+      ],
+      "lines": [
+        {
+          "measure_id": "upgrade_ventilation.ftx_080",
+          "candidate_id": "upgrade_ventilation.ftx_080",
+          "measure_type": "upgrade_ventilation",
+          "category": "subcontractor",
+          "description": "Replacement of an old FTX air handling unit, including fans",
+          "driver": "ahu_count",
+          "quantity": 3.0,
+          "rate": 350000.0,
+          "cost": 1050000.0,
+          "labour_hours": null,
+          "price_year": 2023,
+          "source": "BeBo (2024-01-31), Vägledning: Lönsamhet och kostnader, table of example costs; republished by Boverket, Energiguiden, Räkna på åtgärders lönsamhet"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "upgrade_ventilation",
+    "candidates": [
+      "upgrade_ventilation.f"
+    ],
+    "names": [
+      "Mechanical exhaust ventilation (F) replacing self-draught"
+    ],
+    "drivers": {
+      "upgrade_ventilation.f": {
+        "building": 1.0,
+        "floor_area_m2": 1800.0,
+        "airflow_l_s": 630.0,
+        "ahu_count": 3.0,
+        "riser_count": 3.0,
+        "supply_terminal_count": 0.0,
+        "exhaust_terminal_count": 72.0,
+        "duct_length_m": 472.8
+      }
+    },
+    "installed_rows": 3,
+    "removed_rows": 0,
+    "measure_ids": [
+      "upgrade_ventilation.f"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 0,
+    "installations": [
+      {
+        "identifier": "upgrade_ventilation.f.duct.galvanised_steel_d160",
+        "product_id": "duct.galvanised_steel_d160",
+        "description": "Spiral duct, galvanised steel, Ø160",
+        "unit": "m",
+        "quantity": 472.8,
+        "mass_kg": 1229.28,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.f",
+        "occurrence_id": "d30630ed-773e-400e-97c6-6c789fd83772"
+      },
+      {
+        "identifier": "upgrade_ventilation.f.fan.exhaust_300",
+        "product_id": "fan.exhaust_300",
+        "description": "Roof exhaust fan, 300 l/s",
+        "unit": "item",
+        "quantity": 3.0,
+        "mass_kg": 135.0,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.f",
+        "occurrence_id": "74dfbc26-83af-43e4-a9fe-055249d07213"
+      },
+      {
+        "identifier": "upgrade_ventilation.f.terminal.exhaust",
+        "product_id": "terminal.exhaust",
+        "description": "Exhaust air valve",
+        "unit": "item",
+        "quantity": 72.0,
+        "mass_kg": 36.0,
+        "factor_refs": {
+          "boverket_id": "6000000221"
+        },
+        "host_element_ids": [],
+        "candidate_id": "upgrade_ventilation.f",
+        "occurrence_id": "3f799d06-4821-446c-b454-2411270780a9"
+      }
+    ],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 5200.63992,
+      "by_module": {
+        "A1A3": 4662.9324,
+        "A4": 289.85796,
+        "A5.1": 247.84956
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "9727c37c-51d4-45a7-89c1-7a3dbb8b5cd0",
+      "measure_ids": [
+        "upgrade_ventilation.f"
+      ],
+      "currency": "SEK",
+      "status": "incomplete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": null,
+      "present_value": null,
+      "priced_subtotal": 0.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 0.0,
+        "overhead": 0.0
+      },
+      "by_measure": {},
+      "labour_hours": 0.0,
+      "price_years": [],
+      "requirements": [
+        "upgrade_ventilation.f: no cost estimate for upgrade_ventilation.f"
+      ],
+      "lines": []
+    }
+  },
+  {
+    "measure_type": "install_pv",
+    "candidates": [
+      "install_pv.roof_south_15"
+    ],
+    "names": [
+      "Roof PV, due south, 15° tilt"
+    ],
+    "drivers": {
+      "install_pv.roof_south_15": {
+        "building": 1.0,
+        "pv_area_m2": 288.0,
+        "pv_capacity_kwp": 37.44,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 2,
+    "removed_rows": 0,
+    "measure_ids": [
+      "install_pv.roof_south_15"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      21.0
+    ],
+    "pv_kwp": 37.44,
+    "installations": [
+      {
+        "identifier": "install_pv.roof_south_15.pv.module_mono_si",
+        "product_id": "pv.module_mono_si",
+        "description": "Mono-Si PV modules",
+        "unit": "m2",
+        "quantity": 179.1504,
+        "mass_kg": 4120.459199999999,
+        "factor_refs": {
+          "boverket_id": "6000000203"
+        },
+        "host_element_ids": [],
+        "candidate_id": "install_pv.roof_south_15",
+        "occurrence_id": "055a0091-c66c-4bb6-85bf-d0fe307892b8"
+      },
+      {
+        "identifier": "install_pv.roof_south_15.pv.balance_of_system",
+        "product_id": "pv.balance_of_system",
+        "description": "Inverter, mounting and cabling, per kWp",
+        "unit": "item",
+        "quantity": 37.44,
+        "mass_kg": null,
+        "factor_refs": {
+          "carbon_reference_id": "epsm-derived:pv.balance_of_system",
+          "carbon_reference": "{\"declared_unit\":null,\"identifier\":\"epsm-derived:pv.balance_of_system\",\"method\":\"Life-cycle GWP from IEA PVPS Task 12 harmonised LCA, reported as A1-A3\",\"modules\":{\"A1A3\":460.0,\"A4\":0.0,\"A5\":null,\"A5.1\":0.0,\"C1\":0.0,\"C2\":0.0,\"C3\":0.0,\"C4\":0.0},\"name\":\"PV balance of system (inverter, mounting, cabling), per kWp\",\"notes\":[\"Derived: 3 kWp rooftop, Europe; system 35.8 minus module 20.2 g CO2e/kWh at 976 kWh/kWp over 30 years. A life-cycle value including one inverter replacement, used as A1-A3. One item is one kWp.\",\"Transport and end of life are inside that life-cycle value, so A4 and C1 to C4 are zero here rather than counted twice. A5.1 is zero: the parts are installed whole.\"],\"proxy_for\":null,\"unit\":\"item\",\"url\":\"https://iea-pvps.org/wp-content/uploads/2024/05/Slides_IEA-PVPS-T12_Fact-Sheet-update-2023_v2.0.pdf\"}"
+        },
+        "host_element_ids": [],
+        "candidate_id": "install_pv.roof_south_15",
+        "occurrence_id": "72449da6-9d54-4075-aea9-5348244e7b0e"
+      }
+    ],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 38567.0952576,
+      "by_module": {
+        "A1A3": 38541.2976,
+        "A4": 25.797657599999997,
+        "A5.1": 0.0
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "60461c4f-92b7-4983-8c3f-904d4ec247a3",
+      "measure_ids": [
+        "install_pv.roof_south_15"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 453024.0,
+      "present_value": 453024.0,
+      "priced_subtotal": 453024.0,
+      "by_category": {
+        "material": 274060.8,
+        "labour": 149048.63999999998,
+        "subcontractor": 0.0,
+        "overhead": 29914.559999999998
+      },
+      "by_measure": {
+        "install_pv.roof_south_15": 453023.99999999994
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2024
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "install_pv.roof_south_15",
+          "candidate_id": "install_pv.roof_south_15",
+          "measure_type": "install_pv",
+          "category": "material",
+          "description": "Modules, inverter, mounting and electronics",
+          "driver": "pv_capacity_kwp",
+          "quantity": 37.44,
+          "rate": 7320.0,
+          "cost": 274060.8,
+          "labour_hours": null,
+          "price_year": 2024,
+          "source": "IEA PVPS National Survey Report Sweden 2024, turnkey price excl. VAT, 10-100 kW"
+        },
+        {
+          "measure_id": "install_pv.roof_south_15",
+          "candidate_id": "install_pv.roof_south_15",
+          "measure_type": "install_pv",
+          "category": "labour",
+          "description": "Installation",
+          "driver": "pv_capacity_kwp",
+          "quantity": 37.44,
+          "rate": 3981.0,
+          "cost": 149048.63999999998,
+          "labour_hours": null,
+          "price_year": 2024,
+          "source": "IEA PVPS National Survey Report Sweden 2024, turnkey price excl. VAT, 10-100 kW"
+        },
+        {
+          "measure_id": "install_pv.roof_south_15",
+          "candidate_id": "install_pv.roof_south_15",
+          "measure_type": "install_pv",
+          "category": "overhead",
+          "description": "Other costs",
+          "driver": "pv_capacity_kwp",
+          "quantity": 37.44,
+          "rate": 799.0,
+          "cost": 29914.559999999998,
+          "labour_hours": null,
+          "price_year": 2024,
+          "source": "IEA PVPS National Survey Report Sweden 2024, turnkey price excl. VAT, 10-100 kW"
+        }
+      ]
+    }
+  },
+  {
+    "measure_type": "reduce_dhw",
+    "candidates": [
+      "reduce_dhw.low_flow_fittings"
+    ],
+    "names": [
+      "Low-flow mixers and shower heads"
+    ],
+    "drivers": {
+      "reduce_dhw.low_flow_fittings": {
+        "building": 1.0,
+        "floor_area_m2": 1800.0
+      }
+    },
+    "installed_rows": 1,
+    "removed_rows": 0,
+    "measure_ids": [
+      "reduce_dhw.low_flow_fittings"
+    ],
+    "infiltration_ach": [
+      0.2,
+      0.2
+    ],
+    "dhw_kwh_m2_year": [
+      21.0,
+      15.75
+    ],
+    "pv_kwp": 0,
+    "installations": [
+      {
+        "identifier": "reduce_dhw.low_flow_fittings.dhw.low_flow_fitting_set",
+        "product_id": "dhw.low_flow_fitting_set",
+        "description": "Low-flow fitting set, per m2 Atemp",
+        "unit": "m2",
+        "quantity": 1800.0,
+        "mass_kg": 75.60000000000001,
+        "factor_refs": {
+          "carbon_reference_id": "epsm-derived:dhw.low_flow_fitting_set",
+          "carbon_reference": "{\"declared_unit\":null,\"identifier\":\"epsm-derived:dhw.low_flow_fitting_set\",\"method\":\"EN 15804+A2 GWP-GHG A1-A3 of two product EPDs, combined by EPSM\",\"modules\":{\"A1A3\":0.2,\"A4\":0.0087,\"A5\":null,\"A5.1\":0.0,\"C1\":0.0,\"C2\":0.0002,\"C3\":0.029,\"C4\":0.0},\"name\":\"Low-flow mixer set, per m2 Atemp\",\"notes\":[\"Three mixers per 100 m2 apartment: Gustavsberg Atlantic basin mixer EPD S-P-07034 (4.96 kg CO2e/kg x 1.21 kg) for basin and kitchen, FM Mattsson MMIX II EPD-IES-0014428 (4.51 kg CO2e/kg x 1.78 kg) for shower: 20 kg CO2e per apartment.\",\"End of life from the Finnish emissions database CO2data (Syke, CC BY 4.0), version 1.01.011: C3 0.29, 0.48 and 1.1 kg CO2e/kg for kitchen, bathroom and shower faucets (resources 7000000445, 7000000449, 7000000450), weighted by the three mixer masses: 0.69 kg CO2e/kg x 0.042 kg/m2. C1 is zero (removed by hand) and C2 is 50 km by lorry.\",\"A4 is Boverket's transport value for galvanised steel products (6000000221, 0.207 kg CO2e/kg) applied to the product's mass, as a proxy. A5.1 is zero: the product is installed whole, as Boverket assumes for windows. The rest of A5 is unknown.\"],\"proxy_for\":null,\"unit\":\"m2\",\"url\":\"https://api.environdec.com/api/v1/EPDLibrary/Files/4b820f7d-0204-4462-f105-08daa04473b0/Data\"}"
+        },
+        "host_element_ids": [],
+        "candidate_id": "reduce_dhw.low_flow_fittings",
+        "occurrence_id": "91b99edf-e238-4fab-8053-3da305f1fc25"
+      }
+    ],
+    "carbon": {
+      "status": "complete",
+      "kgco2e": 375.66,
+      "by_module": {
+        "A1A3": 360.0,
+        "A4": 15.659999999999998,
+        "A5.1": 0.0
+      },
+      "requirements": []
+    },
+    "cost": {
+      "step": 1,
+      "stage_id": "aeb659df-009e-4d9e-be58-8c530fc06006",
+      "measure_ids": [
+        "reduce_dhw.low_flow_fittings"
+      ],
+      "currency": "SEK",
+      "status": "complete",
+      "year": null,
+      "offset_years": 0.0,
+      "total": 162000.0,
+      "present_value": 162000.0,
+      "priced_subtotal": 162000.0,
+      "by_category": {
+        "material": 0.0,
+        "labour": 0.0,
+        "subcontractor": 162000.0,
+        "overhead": 0.0
+      },
+      "by_measure": {
+        "reduce_dhw.low_flow_fittings": 162000.0
+      },
+      "labour_hours": 0.0,
+      "price_years": [
+        2026
+      ],
+      "requirements": [],
+      "lines": [
+        {
+          "measure_id": "reduce_dhw.low_flow_fittings",
+          "candidate_id": "reduce_dhw.low_flow_fittings",
+          "measure_type": "reduce_dhw",
+          "category": "subcontractor",
+          "description": "Fittings supplied and installed by a plumber",
+          "driver": "floor_area_m2",
+          "quantity": 1800.0,
+          "rate": 90.0,
+          "cost": 162000.0,
+          "labour_hours": null,
+          "price_year": 2026,
+          "source": "SBUF 11488 (NCC Teknik, 2009): 6,300 SEK per apartment for shower, basin and kitchen fittings"
+        }
+      ]
+    }
+  }
+]
