@@ -295,3 +295,43 @@ def test_carbon_and_cost_replace_work_in_the_same_years(library):  # noqa: F811
     assert {line["year"] for line in cost.lines} == {55.0}
     moved = replace(lcc, stage_years=(2035,))
     assert moved.check_basis(lca) == ["stage_years: LCC (2035,), LCA (2032,)"]
+
+
+def test_cost_table_and_plot_show_what_global_cost_is_made_of(library, tmp_path):  # noqa: F811
+    renovations, after, energy, price = cost_case(library)
+    settings = CostSettings.from_catalogue(
+        renovations,
+        period_years=60,
+        discount_rate=0.03,
+        include_replacements=True,
+        carrier_prices=price,
+        start_year=2027,
+        stage_years=(2035,),
+    )
+    result = assess_renovation_cost(after, settings, energy=energy)
+    baseline, stage = result.table()
+    assert (baseline["investment"], baseline["year"]) == (0.0, None)
+    assert baseline["global_cost"] == pytest.approx(baseline["energy_present_value"])
+    assert stage["year"] == 2035 and stage["status"] == "complete"
+    assert stage["global_cost"] == pytest.approx(
+        stage["investment_present_value"]
+        + stage["energy_present_value"]
+        + stage["replacement_present_value"]
+        - stage["residual_value"]
+    )
+    assert stage["energy_cost_per_year"] == pytest.approx(120000)
+    open_rows = assess_renovation_cost(after, settings, energy={0: energy[0]}).table()
+    assert open_rows[1]["status"] == "incomplete"
+    assert open_rows[1]["requirements"] == ["Energy for step 1 was not supplied"]
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+    figure = result.plot()
+    labels = figure.axes[0].get_legend_handles_labels()[1]
+    assert set(labels) == {
+        "Investment",
+        "Energy",
+        "Replacements",
+        "Residual value (subtracted)",
+        "Global cost",
+    }
+    figure.savefig(tmp_path / "cost.png", dpi=110)

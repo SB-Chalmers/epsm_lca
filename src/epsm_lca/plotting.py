@@ -85,3 +85,133 @@ def plot_report(report, *, ax=None, show=False):
         if show:
             plt.show()
         return figure
+
+
+COST_PARTS = (
+    ("investment_present_value", "Investment", "#E69F00", None),
+    ("energy_present_value", "Energy", "#0072B2", None),
+    ("replacement_present_value", "Replacements", "#009E73", None),
+)
+
+
+def plot_cost(result, *, ax=None, show=False):
+    """Return a figure of global cost per row, stacked by its parts."""
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise ImportError(
+            "Plotting requires: python -m pip install 'epsm_lca[plot]'"
+        ) from error
+    rows = result.table()
+    with plt.rc_context(
+        {
+            "axes.facecolor": "white",
+            "figure.facecolor": "white",
+            "text.color": "#1F2937",
+            "axes.labelcolor": "#1F2937",
+            "grid.color": "#E5E7EB",
+            "font.family": "sans-serif",
+        }
+    ):
+        own_axis = ax is None
+        if own_axis:
+            figure, ax = plt.subplots(figsize=(max(6, len(rows) * 1.4), 4.5))
+        else:
+            figure = ax.figure
+        seen = set()
+
+        def label(name):
+            if name in seen:
+                return None
+            seen.add(name)
+            return name
+
+        for i, row in enumerate(rows):
+            complete = row["global_cost"] is not None
+            top = 0.0
+            for field, name, color, _ in COST_PARTS:
+                value = row[field]
+                if not value:
+                    continue
+                ax.bar(
+                    i,
+                    value,
+                    0.6,
+                    bottom=top,
+                    color=color,
+                    edgecolor="white",
+                    linewidth=1.5,
+                    alpha=1.0 if complete else 0.45,
+                    label=label(name),
+                )
+                top += value
+            if row["residual_value"]:
+                ax.bar(
+                    i,
+                    -row["residual_value"],
+                    0.6,
+                    color="#9CA3AF",
+                    hatch="//",
+                    edgecolor="white",
+                    label=label("Residual value (subtracted)"),
+                )
+            if complete:
+                ax.plot(
+                    [i],
+                    [row["global_cost"]],
+                    marker="D",
+                    color="#1F2937",
+                    linestyle="none",
+                    label=label("Global cost"),
+                )
+                ax.annotate(
+                    f"{row['global_cost']:,.0f}",
+                    (i, max(top, row["global_cost"])),
+                    xytext=(0, 6),
+                    textcoords="offset points",
+                    ha="center",
+                    fontsize=8,
+                )
+            else:
+                ax.annotate(
+                    "Incomplete",
+                    (i, top),
+                    xytext=(0, 6),
+                    textcoords="offset points",
+                    ha="center",
+                    color="#D55E00",
+                    fontsize=8,
+                )
+        from matplotlib.ticker import FuncFormatter
+
+        ax.axhline(0, color="#6B7280", linewidth=0.8)
+        ax.margins(y=0.12)
+        ax.yaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:,.0f}"))
+        ax.set_xticks(
+            range(len(rows)),
+            [
+                "Baseline"
+                if r["step"] == 0
+                else f"Step {r['step']}" + (f"\n{r['year']}" if r["year"] else "")
+                for r in rows
+            ],
+        )
+        ax.set_ylabel(f"Present value ({result.currency})")
+        period = (
+            ""
+            if result.period_years is None
+            else f" over {result.period_years:g} years"
+        )
+        ax.set_title(
+            f"Global cost{period}, discount rate {result.discount_rate * 100:g} %"
+        )
+        ax.grid(axis="y", alpha=0.6)
+        ax.set_axisbelow(True)
+        ax.legend(
+            loc="upper center", bbox_to_anchor=(0.5, -0.16), ncol=3, frameon=False
+        )
+        if own_axis:
+            figure.tight_layout()
+        if show:
+            plt.show()
+        return figure

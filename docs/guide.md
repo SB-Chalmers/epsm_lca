@@ -198,6 +198,13 @@ undiscounted period totals.
 - `discounted_payback_years(step)`: when discounted savings repay the stage
   costs, interpolated within the year. `None` if they never do.
 
+`cost.table()` gives one record per row with what global cost is made of:
+the investment and its present value, the energy cost per year and its present
+value, the replacement present value, the residual value, the global cost and
+both paybacks, plus what is missing. `cost.plot()` draws the same as stacked
+bars, with the residual value below zero and a marker at the global cost.
+`assess_pathway(...).plot("cost")` does the same from the combined result.
+
 ## Replacements within the period (B4)
 
 Set `include_replacements=True` and give each renovation measure a sourced
