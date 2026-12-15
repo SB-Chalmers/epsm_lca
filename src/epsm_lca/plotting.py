@@ -215,3 +215,49 @@ def plot_cost(result, *, ax=None, show=False):
         if show:
             plt.show()
         return figure
+
+
+def plot_end_of_life(result, *, ax=None, show=False):
+    """Return a figure of the known end-of-life impact per module, C1 to C4."""
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise ImportError(
+            "Plotting requires: python -m pip install 'epsm_lca[plot]'"
+        ) from error
+    from .end_of_life import MODULES
+
+    values = [result.by_module.get(module) for module in MODULES]
+    with plt.rc_context(
+        {
+            "axes.facecolor": "white",
+            "figure.facecolor": "white",
+            "text.color": "#1F2937",
+            "axes.labelcolor": "#1F2937",
+            "grid.color": "#E5E7EB",
+            "font.family": "sans-serif",
+        }
+    ):
+        own_axis = ax is None
+        if own_axis:
+            figure, ax = plt.subplots(figsize=(6, 4.5))
+        else:
+            figure = ax.figure
+        known = [(i, v) for i, v in enumerate(values) if v is not None]
+        ax.bar([i for i, _ in known], [v for _, v in known], 0.6, color="#0072B2")
+        for i, value in enumerate(values):
+            if value is None:
+                ax.annotate("Missing", (i, 0), ha="center", va="bottom")
+        ax.set_xticks(range(len(MODULES)), MODULES)
+        ax.set_ylabel("End-of-life climate impact (kg CO2e)")
+        title = "End of life of what is in place"
+        if not result.complete:
+            title += f" (incomplete, {len(result.requirements)} gaps)"
+        ax.set_title(title)
+        ax.grid(axis="y")
+        ax.set_axisbelow(True)
+        if own_axis:
+            figure.tight_layout()
+    if show:
+        plt.show()
+    return figure

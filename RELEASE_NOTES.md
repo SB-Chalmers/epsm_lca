@@ -1,5 +1,9 @@
 # 0.6.0 (unreleased)
 
+`EndOfLifeResult.plot()` draws the known end-of-life impact per module, C1 to C4, and
+labels a module with no known value, so the result has the same `table()`, `plot()`,
+`export()` and `to_dataframe()` as the other results. (#111)
+
 Data no longer ships EPD values; they are fetched once with
 `epsm-catalogue --epd-fetch all`. Until then loose glass wool and the low-flow
 fittings use Data's public fallback values, named in each factor's source. The

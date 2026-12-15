@@ -97,3 +97,30 @@ def test_a_step_changes_what_is_in_place(case, tmp_path):
     assert "material_id" in path.read_text(encoding="utf-8").splitlines()[0]
     with pytest.raises(ValueError, match="AssessmentSettings"):
         assess_end_of_life(renovated, {})
+
+
+def test_plot_shows_the_four_modules_and_labels_missing_ones():
+    pytest.importorskip("matplotlib")
+    from epsm_lca.end_of_life import EndOfLifeResult
+
+    result = EndOfLifeResult(
+        None,
+        12.0,
+        {"C2": 2.0, "C3": 4.0, "C4": 6.0},
+        ("x: no C1 factor",),
+        (),
+        10.0,
+        8.0,
+    )
+    figure = result.plot()
+    axis = figure.axes[0]
+    assert [tick.get_text() for tick in axis.get_xticklabels()] == [
+        "C1",
+        "C2",
+        "C3",
+        "C4",
+    ]
+    assert [patch.get_height() for patch in axis.patches] == [2.0, 4.0, 6.0]
+    assert [text.get_text() for text in axis.texts] == ["Missing"]
+    assert "incomplete" in axis.get_title()
+    assert repr(result).endswith("try .table() or .plot()")
