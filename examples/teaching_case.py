@@ -9,13 +9,11 @@ examples use Data's explicitly loaded Boverket records instead.
 
 from dataclasses import replace
 
-from epsm_core import Building, FacadeSpec, Footprint, GlazingSpec
-from epsm_data import (
-    ConstructionOperation,
-    EnvironmentalFactor,
-    RenovationMeasure,
-    reference_construction_set,
-)
+from epsm_core import Building, Footprint
+from epsm_core.specs import FacadeSpec, GlazingSpec
+from epsm_data import EnvironmentalFactor, RenovationMeasure
+from epsm_data.catalogue import reference_construction_set
+from epsm_data.renovation import ConstructionOperation
 from epsm_data.domain import BuildingElement as Role
 
 from epsm_lca import AnnualEnergy, AssessmentSettings

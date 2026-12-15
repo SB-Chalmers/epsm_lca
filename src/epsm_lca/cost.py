@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from types import MappingProxyType
 
 from epsm_core import Building
-from epsm_data import MEASURE_TYPES, CostEstimate
+from epsm_data.renovation import MEASURE_TYPES, CostEstimate
 
 from ._pathway import calendar_year, calendar_years, stage_schedule
 from ._tables import TableMethods

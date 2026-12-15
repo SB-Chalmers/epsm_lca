@@ -7,12 +7,9 @@ from dataclasses import replace
 
 import pytest
 from epsm_core import Building, Footprint
-from epsm_data import (
-    ConstructionOperation,
-    EnvironmentalFactor,
-    RenovationMeasure,
-    reference_construction_set,
-)
+from epsm_data import EnvironmentalFactor, RenovationMeasure
+from epsm_data.catalogue import reference_construction_set
+from epsm_data.renovation import ConstructionOperation
 from epsm_data.domain import BuildingElement as Role
 
 from epsm_lca import (

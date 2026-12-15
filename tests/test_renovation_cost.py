@@ -3,9 +3,11 @@
 from dataclasses import replace
 
 import pytest
-from epsm_core import Building, Footprint, GeometrySpec
+from epsm_core import Building, Footprint
+from epsm_core.specs import GeometrySpec
 from epsm_core.measures import apply_candidates
-from epsm_data import Catalogue, ConstructionOperation, RenovationCatalogue
+from epsm_data import Catalogue, RenovationCatalogue
+from epsm_data.renovation import ConstructionOperation
 from epsm_data.domain.enums import BuildingElement as Role
 
 from epsm_lca import (
