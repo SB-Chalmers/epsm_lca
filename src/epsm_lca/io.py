@@ -3,6 +3,7 @@
 # License: See LICENSE at the project root.
 """Explicit report files: validated UTF-8 JSON and atomic publication."""
 
+import csv
 import json
 import os
 import tempfile
@@ -11,6 +12,7 @@ from pathlib import Path
 from epsm_lca._logging import context_logger
 from epsm_lca._logging import operation as logged_operation
 
+from ._tables import dataframe, flat
 from .renovation_result import RenovationResult
 
 logger = context_logger(__name__)
@@ -132,3 +134,59 @@ def load_report(path) -> RenovationResult:
         },
     )
     return result
+
+
+TABLE_FORMAT = "epsm-lca-table-1"
+
+
+def export_table(rows, path, *, overwrite=False) -> Path:
+    """Write table rows to ``.csv``, ``.xlsx`` or ``.json``; never a partial file.
+
+    The folder must exist and an existing file is refused unless
+    ``overwrite=True``. Returns the absolute path written.
+    """
+    if not isinstance(overwrite, bool):
+        raise ValueError("overwrite must be True or False")
+    path = Path(path).resolve()
+    kind = path.suffix.lower()
+    if kind not in {".csv", ".xlsx", ".json"}:
+        raise ValueError("export path must end in .csv, .xlsx or .json")
+    if not path.parent.is_dir():
+        raise FileNotFoundError(f"Folder does not exist: {path.parent}")
+    if path.exists() and not overwrite:
+        raise FileExistsError(f"{path} exists; pass overwrite=True to replace it")
+    rows = list(rows)
+    handle, name = tempfile.mkstemp(dir=path.parent, prefix=".epsm-lca-", suffix=kind)
+    os.close(handle)
+    temporary = Path(name)
+    try:
+        if kind == ".csv":
+            with temporary.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(
+                    stream, fieldnames=list(rows[0]) if rows else []
+                )
+                writer.writeheader()
+                writer.writerows(flat(rows))
+        elif kind == ".json":
+            temporary.write_text(
+                json.dumps(
+                    {"format": TABLE_FORMAT, "rows": rows},
+                    ensure_ascii=False,
+                    indent=2,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+        else:
+            try:
+                dataframe(rows).to_excel(temporary, sheet_name="results", index=False)
+            except ImportError as error:
+                raise ImportError(
+                    "export() to .xlsx needs pandas and openpyxl: "
+                    "pip install pandas openpyxl"
+                ) from error
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return path

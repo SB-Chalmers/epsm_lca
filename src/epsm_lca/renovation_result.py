@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from ._pathway import calendar_year
+from ._tables import TableMethods
 from ._timeline import repay, repay_with_events, years
 from ._validation import finite_sum, number, optional_number, same_total
 from .assessment import quantity_record
@@ -392,7 +393,7 @@ def indicators(row, report):
 
 
 @dataclass(frozen=True, init=False, repr=False)
-class RenovationResult:
+class RenovationResult(TableMethods):
     """Baseline and every renovation step, including quantities and saved inputs.
 
     Attributes
@@ -712,6 +713,9 @@ class RenovationResult:
 
     def __repr__(self) -> str:
         s = self.summary()
-        return f"RenovationResult(steps={s['step_count']}, status={s['status']!r}, final_kgco2e={s['final_total_kgco2e']!r})"
+        return (
+            f"RenovationResult(steps={s['step_count']}, status={s['status']!r}, "
+            f"final_kgco2e={s['final_total_kgco2e']!r}); try .table() or .plot()"
+        )
 
     __str__ = __repr__

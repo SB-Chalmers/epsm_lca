@@ -414,6 +414,29 @@ replacements than the carbon settings are refused; build them with
 results for contributions, cost lines and saving. `row.to_dict()` keeps the same
 keys between releases.
 
+
+### Tables, data frames and files
+
+The carbon, cost and pathway results share one shape:
+
+| Method | Gives |
+|---|---|
+| `table()` | One record per row, as a list of dictionaries |
+| `to_dataframe()` | The same rows as a pandas `DataFrame` (needs pandas) |
+| `plot()` | A Matplotlib figure (needs the `plot` extra); a pathway takes `"carbon"` or `"cost"` |
+| `export(path)` | The rows in a `.csv`, `.xlsx` or `.json` file |
+
+```python
+frame = result.to_dataframe()
+result.export("pathway.csv")
+```
+
+`export` refuses to replace a file unless `overwrite=True`, and it is the only
+one of the four that writes. Unknown values are empty, never zero. Lists such
+as requirements are joined with `"; "` in data frames, CSV and Excel. Install
+pandas and Excel support with `pip install "epsm_lca[tables]"`. To keep a
+carbon result that can be loaded again, use `report.save(path)`.
+
 ## Coverage and sensitivity
 
 A complete report says every selected factor was found; it does not say what
