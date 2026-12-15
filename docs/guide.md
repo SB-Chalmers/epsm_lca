@@ -445,6 +445,23 @@ CostSettings.from_catalogue(
 Each moved estimate carries a note that names the indices. Labour hours are
 quantities and do not change.
 
+Measures without a whole catalogue price can be priced from Data's public
+cost-centre model, which builds a cost from quantities and price factors with
+stated units:
+
+```python
+from epsm_data.renovation import load_cost_model
+
+cost_settings = CostSettings.from_catalogue(
+    renovations, price_year=2026, cost_model=load_cost_model()
+)
+```
+
+A whole catalogue estimate is kept; the model fills in the rest. `check_catalogue`
+takes the same `cost_model=` and reports the gaps that remain. The how-to page
+[Check a catalogue, price it in one year and count end of life](catalogue-prices-and-end-of-life.md)
+works through one building.
+
 ## Staged packages: steps in calendar years
 
 A staged package does its steps in different years, for example the envelope
