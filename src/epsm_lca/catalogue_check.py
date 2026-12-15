@@ -106,6 +106,7 @@ def check_catalogue(
     design_outdoor_temperature_c=None,
     price_year=None,
     select=None,
+    cost_model=None,
 ):
     """List what a renovation catalogue lacks for climate and cost results.
 
@@ -133,6 +134,9 @@ def check_catalogue(
     select : mapping, optional
         Keyword arguments for each package's ``select``, such as
         ``{"roof_topology": "cold_attic", "ventilation": "S"}``.
+    cost_model : epsm_data.renovation.CostModel, optional
+        Prices the measures that have no whole catalogue price, as in
+        ``CostSettings.from_catalogue``. Give ``price_year`` with it.
 
     Returns
     -------
@@ -150,7 +154,10 @@ def check_catalogue(
             "building must be an epsm_core Building without renovation steps"
         )
     cost_settings = CostSettings.from_catalogue(
-        renovations, period_years=period_years, price_year=price_year
+        renovations,
+        period_years=period_years,
+        price_year=price_year,
+        cost_model=cost_model,
     )
     sizing = {}
     if design_outdoor_temperature_c is not None:

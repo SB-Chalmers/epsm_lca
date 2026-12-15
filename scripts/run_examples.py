@@ -9,6 +9,18 @@ import sys
 from pathlib import Path
 
 
+def _has_catalogue_checks():
+    """Whether Core and Data have what notebook 08 reads."""
+    from epsm_core import Building
+
+    try:
+        from epsm_data.lifecycle import load_cost_indices  # noqa: F401
+        from epsm_data.renovation import load_cost_model  # noqa: F401
+    except ImportError:
+        return False
+    return hasattr(Building, "end_of_life_quantities")
+
+
 def main():
     from jupyter_client import KernelManager
     from jupyter_client.kernelspec import KernelSpecManager
@@ -49,6 +61,10 @@ def main():
     )
     manager = KernelSpecManager(kernel_dirs=[str(kernel.parent)])
     notebooks = sorted((root / "examples").glob("0[1-5]_*.ipynb"))
+    if _has_catalogue_checks():
+        notebooks.extend(sorted((root / "examples").glob("08_*.ipynb")))
+    else:
+        print("Skipped notebook 08: the installed Core and Data lack its inputs")
     if args.integration or args.energyplus:
         notebooks.extend(sorted((root / "examples").glob("06_*.ipynb")))
     if args.energyplus:

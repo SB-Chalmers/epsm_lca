@@ -260,6 +260,7 @@ class CostSettings:
         price_indices=None,
         price_growth=None,
         building_type="multi_family",
+        cost_model=None,
         **choices,
     ):
         """Collect the estimates and service lives of a loaded RenovationCatalogue.
@@ -281,6 +282,11 @@ class CostSettings:
             ``price_year`` is later than the series.
         building_type : str, optional
             ``"multi_family"`` or ``"single_family"`` index series.
+        cost_model : epsm_data.renovation.CostModel, optional
+            Prices every measure whose catalogue estimate is missing or covers
+            only part of the work, from quantities and price factors per cost
+            centre. A whole catalogue estimate is kept. The model has its own
+            price year, so give ``price_year`` as well.
         **choices
             Other ``CostSettings`` fields.
         """
@@ -294,6 +300,16 @@ class CostSettings:
         }
         choices["service_lives"] = {**lives, **choices.get("service_lives", {})}
         estimates = {c.candidate_id: c.cost for c in renovations if c.cost is not None}
+        if cost_model is not None:
+            for candidate in renovations:
+                current = estimates.get(candidate.candidate_id)
+                if current is not None and current.coverage == "complete":
+                    continue
+                try:
+                    estimates[candidate.candidate_id] = cost_model.estimate(candidate)
+                except (KeyError, ValueError):
+                    # The model does not price this measure on its own.
+                    continue
         if price_year is not None:
             if price_indices is None:
                 try:
