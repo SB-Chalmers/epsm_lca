@@ -435,3 +435,49 @@ def test_measures_are_bought_again_when_their_service_life_ends(library):
     assert (
         "insulate_wall.stone_wool_200: service life is missing" in missing.requirements
     )
+
+
+def test_catalogue_estimates_move_to_one_price_year_per_cost_centre(library):
+    lifecycle = pytest.importorskip("epsm_data.lifecycle")
+    if not hasattr(lifecycle, "load_cost_indices"):
+        pytest.skip("this Data release has no cost indices")
+    indices = lifecycle.load_cost_indices()
+    costs = overlay()
+    costs["insulate_wall"] = costs["insulate_wall"] | {"price_year": 2015}
+    renovations = RenovationCatalogue.load(library, costs=costs)
+    wall = renovations.get("insulate_wall.stone_wool_200")
+    ftx = renovations.get("upgrade_ventilation.ftx_080")
+    child = apply_candidates(building(library), wall, ftx)
+
+    mixed = assess_renovation_cost(child, CostSettings.from_catalogue(renovations))
+    assert any("different price years" in r for r in mixed.stages[0].requirements)
+
+    settings = CostSettings.from_catalogue(renovations, price_year=2025)
+    stage = assess_renovation_cost(child, settings).stages[0]
+    assert not any("price years" in r for r in stage.requirements)
+    assert stage.price_years == (2025,)
+    area = dict(child.stages[0].quantities[0].drivers)["element_area_m2"]
+    material = indices.get("material").factor(2015, 2025)
+    labour = indices.get("labour").factor(2015, 2025)
+    overhead = indices.get("overhead").factor(2015, 2025)
+    wall_lines = [
+        line for line in stage.lines if line["candidate_id"] == wall.candidate_id
+    ]
+    assert sum(line["cost"] for line in wall_lines) == pytest.approx(
+        700 * area * material + 400 * area * labour + 100 * overhead
+    )
+    assert material > labour  # each cost centre follows its own series
+    # Labour hours are quantities, not prices, and do not change.
+    assert stage.labour_hours == pytest.approx(1.5 * area)
+
+    with pytest.raises(ValueError, match="pass growth"):
+        CostSettings.from_catalogue(renovations, price_year=2030)
+    growth = dict.fromkeys(indices.cost_centres, 0.0) | {"labour": 0.02}
+    later = CostSettings.from_catalogue(
+        renovations, price_year=2030, price_growth=growth
+    )
+    assert later.estimates[wall.candidate_id].items[1].rate == pytest.approx(
+        400 * indices.get("labour").factor(2015, 2026) * 1.02**4
+    )
+    with pytest.raises(ValueError, match="need a price_year"):
+        CostSettings.from_catalogue(renovations, price_growth=0.02)
