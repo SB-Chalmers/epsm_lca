@@ -135,3 +135,19 @@ def test_cost_settings_print_as_one_short_line_with_a_next_step():
     assert (
         f"estimates={len(catalogue.estimates)}" in text and "discount_rate=0.03" in text
     )
+
+
+def test_package_help_names_things_that_exist():
+    import epsm_lca
+
+    text = epsm_lca.__doc__
+    assert "First steps" in text and "docs/guide.md" in text
+    for name in (
+        "assess_renovation",
+        "assess_renovation_cost",
+        "assess_pathway",
+        "assess_end_of_life",
+        "check_catalogue",
+        "AssessmentSettings",
+    ):
+        assert name in text and hasattr(epsm_lca, name)
