@@ -1,5 +1,11 @@
 # 0.6.0 (unreleased)
 
+`epsm_lca.impacts.assess_indicators` assesses EN 15804+A2 indicators beyond
+climate (ODP, AP, EP, POCP, ADP, WDP, primary energy use and others) on the same
+steps as the climate result. Factors come from the EPD values Data saves on this
+machine, or are passed in. Materials and carriers whose source gives climate values
+only, such as Boverket's, are reported as missing, never as zero. (#49)
+
 `CostSettings` prints as one short line: how many estimates and carrier prices it
 holds, the currency, the period and the discount rate, and the next step. It used
 to print every estimate. (#113)

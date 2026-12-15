@@ -61,6 +61,18 @@ End of life of the building in place
 .. autoclass:: epsm_lca.EndOfLifeResult
    :members: complete, table, summary, to_dataframe, export
 
+Indicators beyond climate
+-------------------------
+
+.. autofunction:: epsm_lca.impacts.assess_indicators
+
+.. autofunction:: epsm_lca.impacts.material_indicator_factors
+
+.. autofunction:: epsm_lca.impacts.indicator_unit
+
+.. autoclass:: epsm_lca.impacts.IndicatorResult
+   :members: indicators, complete, result, table, coverage, to_dict, from_dict
+
 Checking a catalogue
 --------------------
 
