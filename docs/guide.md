@@ -12,7 +12,7 @@ removed, their impacts, material impact so far, energy impact, total impact and
 savings compared with the baseline. Results are in **kg CO₂e**: climate impact
 expressed as an equivalent mass of carbon dioxide.
 
-**Version:** 0.5.0. Python 3.11 or newer. This is a climate assessment
+**Version:** 0.6.0. Python 3.11 or newer. This is a climate assessment
 of declared work and supplied energy, not a claim of complete building
 certification. Replacements within the period are counted when you ask for them,
 and renovation steps can be given calendar years. Final demolition is not
