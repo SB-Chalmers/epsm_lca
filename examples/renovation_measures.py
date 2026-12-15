@@ -20,8 +20,8 @@ import json
 from pathlib import Path
 
 from epsm_core import Building, Footprint
-from epsm_core.specs import GeometrySpec
 from epsm_core.measures import apply_candidates
+from epsm_core.specs import GeometrySpec
 from epsm_data import Catalogue, RenovationCatalogue
 
 from epsm_lca import (

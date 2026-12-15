@@ -13,8 +13,8 @@ import logging
 
 from epsm_core import Building
 from epsm_data import Catalogue, EnvironmentalFactor
-from epsm_data.domain import CarbonReference
 from epsm_data.contract import BOVERKET_REF, CARBON_REFERENCE, CARBON_REFERENCE_ID
+from epsm_data.domain import CarbonReference
 
 from ._validation import number
 

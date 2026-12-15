@@ -19,8 +19,8 @@ from uuid import uuid4
 
 from epsm_core import Building as CoreBuilding
 from epsm_data import Catalogue, EnvironmentalFactor, RenovationMeasure
-from epsm_data.renovation import ConstructionOperation
 from epsm_data.domain import BuildingElement as Role
+from epsm_data.renovation import ConstructionOperation
 
 from epsm_lca import AnnualEnergy, AssessmentSettings, assess_renovation
 

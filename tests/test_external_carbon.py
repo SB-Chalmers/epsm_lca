@@ -6,8 +6,8 @@ from dataclasses import replace
 import pytest
 from epsm_core import Building, BuildingSnapshot
 from epsm_data import Catalogue
-from epsm_data.domain import CarbonReference
 from epsm_data.domain import BuildingElement as Role
+from epsm_data.domain import CarbonReference
 
 from epsm_lca import AssessmentSettings, assess_renovation
 from epsm_lca.boverket import building_factors
