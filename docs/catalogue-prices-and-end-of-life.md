@@ -37,8 +37,8 @@ check.summary()
 ```
 
 ```
-{'checked': 30, 'not_applicable': 9, 'carbon_complete': 20, 'cost_complete': 11,
- 'gaps_by_kind': {'price': 7, 'unpriced scope': 4, 'climate factor': 1}}
+{'checked': 30, 'not_applicable': 9, 'carbon_complete': 21, 'cost_complete': 11,
+ 'gaps_by_kind': {'price': 7, 'unpriced scope': 4}}
 ```
 
 Each measure and each ready-made package is applied as one step and assessed
@@ -51,8 +51,12 @@ with replacements over 50 years. Read the result like this:
 | gap kind `unpriced scope` | The price leaves part of the work out, which the gap names |
 | gap kind `price year` | A package mixes prices of different years. Step 3 removes it |
 | gap kind `climate factor` or `service life` | A part has no factor or no service life. The gap names the part |
-| `climate factor` on the low-flow fittings | Its value comes from product declarations (EPDs), which Data may not redistribute. Fetch them once with `epsm-catalogue --epd-fetch all` and the gap is gone |
 | `not_applicable` | The measure does not fit this building. The row gives the reason, such as a missing basement. Try a second building to cover it |
+
+Loose glass wool and the low-flow fittings take their production values from
+product declarations (EPDs), which Data may not redistribute. Until you fetch
+them once with `epsm-catalogue --epd-fetch all`, public fallback values stand
+in, and each factor's source says so.
 
 `check.table()` has one row per measure and package, and
 `check.export("gaps.csv")` writes it to a file.
@@ -127,8 +131,8 @@ check_catalogue(
 ```
 
 ```
-{'checked': 30, 'not_applicable': 9, 'carbon_complete': 20, 'cost_complete': 21,
- 'gaps_by_kind': {'climate factor': 1}}
+{'checked': 30, 'not_applicable': 9, 'carbon_complete': 21, 'cost_complete': 21,
+ 'gaps_by_kind': {}}
 ```
 
 Use `cost_settings` as usual:
