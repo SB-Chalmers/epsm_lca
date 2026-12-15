@@ -53,8 +53,14 @@ jobs:
         python -m venv .ci/fresh
         .ci/fresh/bin/python -m pip install --quiet .ci/wheels/*.whl dist/*.whl
         cd .ci && fresh/bin/python - <<'PYTHON'
+        from importlib.metadata import version
+
+        import epsm_lca
         from epsm_core import Building
         from epsm_lca import AssessmentSettings, assess_renovation
+
+        assert "site-packages" in epsm_lca.__file__, epsm_lca.__file__
+        assert version("epsm_lca") == epsm_lca.__version__
 
         building = Building(preset="illustrative-reference")
         report = assess_renovation(building, AssessmentSettings(30, include_energy=False))
