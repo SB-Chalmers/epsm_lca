@@ -33,6 +33,7 @@ from .cost import CostSettings, RenovationCostResult, assess_renovation_cost
 from .end_of_life import EndOfLifeResult, assess_end_of_life
 from .energy import AnnualEnergy
 from .existing import ExistingComponents
+from .impacts import IndicatorResult, assess_indicators
 from .pathway import PathwayResult, assess_pathway
 from .renovation import assess_renovation
 from .renovation_result import RenovationResult
@@ -53,6 +54,7 @@ __all__ = [
     "assess_renovation_cost",
     "assess_pathway",
     "assess_end_of_life",
+    "assess_indicators",
     "check_catalogue",
     "AssessmentSettings",
     "CostSettings",
@@ -63,6 +65,7 @@ __all__ = [
     "RenovationCostResult",
     "PathwayResult",
     "EndOfLifeResult",
+    "IndicatorResult",
     "CatalogueCheck",
     "__version__",
 ]
