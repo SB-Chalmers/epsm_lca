@@ -93,9 +93,9 @@ state's total. Service lives are sourced per catalogue candidate or measure; a
 missing life leaves the total incomplete. Work installed by a dated step is
 replaced at its installation year plus L, 2L and so on, while that is before
 the end of the period. Work removed by a later step is replaced only until
-that step, so with undated steps it is not replaced at all. Carbon payback compares the initial renovation
-carbon with energy savings and does not include B4 by default. With
-`payback_with_replacements=True`, each replacement is carbon spent at its year,
+that step, so with undated steps it is not replaced at all. Carbon payback counts B4 whenever
+`include_replacements` is on, unless `payback_with_replacements=False` asks for
+the initial renovation carbon only. Each replacement is carbon spent at its year,
 and payback is the time from which cumulative savings stay at or above the
 renovation carbon plus every replacement so far; it is None when the savings
 have not caught up by the end of the period. Missing removal or energy factors

@@ -1,5 +1,14 @@
 # 0.6.0 (unreleased)
 
+**Changed result.** Carbon payback counts replacements whenever the total does:
+`payback_with_replacements` now follows `include_replacements` when it is left
+out. Each replacement is carbon spent in its year, net of what the baseline
+would have replaced anyway, and payback is the time from which the energy
+savings have covered the renovation and every replacement so far. Payback gets
+longer for work that is replaced within the period, and can become `None`.
+Totals do not change. Pass `payback_with_replacements=False` for the old rule.
+Saved settings keep the choice they were saved with. (#133)
+
 The climate and cost arithmetic was checked against a recomputation that does
 not use this package: on the sample buildings every carbon and cost column
 agrees to rounding error. No code changed. The check runs in the `epsm`

@@ -3,7 +3,7 @@
 # License: See LICENSE at the project root.
 """Observable building-renovation accounting with independent expected answers."""
 
-from dataclasses import replace
+from dataclasses import fields, replace
 
 import pytest
 from epsm_core import Building, Footprint
@@ -544,6 +544,8 @@ def test_carbon_payback_can_count_replacements_in_their_year(case):
     energy = {step: energy[step] for step in (0, 1)}
     lives = {"windows": ServiceLife(2.5, "Teaching assumption")}
     counted = replace(settings, include_replacements=True, service_lives=lives)
+    # ``replace`` keeps the choice the first settings made: no replacements.
+    assert counted.payback_with_replacements is False
     report = assess_renovation(one, counted, energy=energy)
     assert report.complete
     windows = report.table()[1]
@@ -552,6 +554,15 @@ def test_carbon_payback_can_count_replacements_in_their_year(case):
     with_b4 = assess_renovation(
         one, replace(counted, payback_with_replacements=True), energy=energy
     )
+    # Settings made with replacements count them in payback unless told not to.
+    made = {
+        f.name: getattr(counted, f.name)
+        for f in fields(counted)
+        if f.name != "payback_with_replacements"
+    }
+    assert type(counted)(**made).payback_with_replacements is True
+    assert assess_renovation(one, type(counted)(**made), energy=energy) == with_b4
+    assert type(settings)(period_years=50).payback_with_replacements is False
     row = with_b4.table()[1]
     # 220 kg again every 2.5 years against 250 kg saved: the balance stays
     # repaid from 17.6 years (after the year-17.5 replacement).

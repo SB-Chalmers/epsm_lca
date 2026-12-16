@@ -266,12 +266,12 @@ life they have not used. Existing baseline components are replaced only when
 you describe them; see the next section. Replacements need an `epsm_core` that records which measure installed each
 material.
 
-Carbon payback counts the initial renovation carbon only, unless you also set
-`payback_with_replacements=True`. Each replacement is then carbon spent in its
-year, and `carbon_payback_years` is the time from which the energy savings have
-covered the renovation and every replacement so far. It is `None` when they
-have not by the end of the period. Use it to report carbon payback on the same
-basis as `global_cost`.
+When replacements are counted, carbon payback counts them too. Each replacement
+is carbon spent in its year, and `carbon_payback_years` is the time from which
+the energy savings have covered the renovation and every replacement so far. It
+is `None` when they have not by the end of the period. This is the same basis
+as `global_cost`. Set `payback_with_replacements=False` for a payback on the
+initial renovation carbon only.
 
 To keep LCA and LCC on the same period and replacements, build the cost
 settings from the assessment settings and check them:
