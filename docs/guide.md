@@ -627,6 +627,33 @@ in its factor swings the saving by 1,500 kg, while the materials together carry
 Incomplete steps are left out, because a ranking over partial contributions
 would be wrong.
 
+## Indicators beyond climate (EN 15804+A2)
+
+`epsm_lca.impacts.assess_indicators` assesses other EN 15804+A2 indicators, such as
+ODP, AP, EP, POCP, ADP, WDP and primary energy use (PENRT, PERT), on the same steps,
+period, modules and replacements as the climate result. Only the factors change.
+
+```python
+from epsm_lca.impacts import assess_indicators
+
+others = assess_indicators(renovated, settings, ["AP", "PENRT"])
+others.table()          # one row per indicator and step, with its unit
+others.result("AP")     # the full RenovationResult for AP
+```
+
+The factors come from the EPD values saved on this machine with
+`epsm-catalogue --epd-fetch`, which keeps every indicator the EPD's dataset names
+(see Data's *sources* page). Boverket's database and the energy carrier factors give
+climate values only. So a material or carrier without a value for an indicator is
+listed in the step's requirements and the indicator stays incomplete; it is never
+counted as zero. Pass `factors={"AP": {material_id: {module: EnvironmentalFactor}}}`
+to supply values yourself, `carrier_factors={"AP": {carrier: EnvironmentalFactor}}`
+for energy use, or settings with `include_energy=False` to assess materials only.
+Each indicator's `RenovationResult` keeps the climate field names
+(`material_kgco2e`, ...), but its values are in the indicator's unit;
+`table()` gives them under neutral names (`material`, `energy`, `total`) with the
+unit beside them.
+
 ## Missing inputs, saving and plotting
 
 Missing factors, unknown quantities and unresolved physical edits leave totals

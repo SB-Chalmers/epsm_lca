@@ -29,6 +29,12 @@ class LCAResult:
         False makes a complete materials-only total possible without energy.
     assessment : mapping, optional
         Recorded choices and actual factors. Old results leave this unrecorded.
+    module_d_gwp_kgco2e : float or None, optional
+        Module D (reuse and recycling beyond the system boundary) of removed
+        materials, when ``"D"`` was selected. It is never part of the material
+        or combined total; None when not selected or not known.
+    module_d_requirements : iterable of str, optional
+        What module D lacks. These never make the result incomplete.
 
     Notes
     -----
@@ -53,6 +59,8 @@ class LCAResult:
     _contributions_json: str
     _assessment_json: str
     _contribution_count: int
+    module_d_gwp_kgco2e: float | None
+    module_d_requirements: tuple[str, ...]
 
     def __init__(
         self,
@@ -65,6 +73,8 @@ class LCAResult:
         *,
         include_energy=True,
         assessment=None,
+        module_d_gwp_kgco2e=None,
+        module_d_requirements=(),
     ):
         if status not in {"complete", "incomplete", "failed"}:
             raise ValueError("Unknown LCA result status")
@@ -73,6 +83,12 @@ class LCAResult:
         if isinstance(requirements, str):
             raise ValueError("requirements must be a sequence of explanations")
         requirements = tuple(text(r, "requirement") for r in requirements)
+        if isinstance(module_d_requirements, str):
+            raise ValueError("module_d_requirements must be a sequence of explanations")
+        module_d_requirements = tuple(
+            text(r, "module D requirement") for r in module_d_requirements
+        )
+        module_d = optional_number(module_d_gwp_kgco2e, "module D total")
         material = optional_number(material_gwp_kgco2e, "material total")
         operational = optional_number(operational_gwp_kgco2e, "energy total")
         total = optional_number(total_gwp_kgco2e, "combined total")
@@ -120,12 +136,18 @@ class LCAResult:
             if record.get("gwp_kgco2e") is None:
                 raise ValueError("Contribution impact is required")
             optional_number(record["gwp_kgco2e"], "contribution impact")
-        for module, claimed in (("material", material), ("energy", operational)):
-            selected = [
-                r["gwp_kgco2e"]
-                for r in records
-                if (r.get("module") == "B6") == (module == "energy")
-            ]
+
+        def part(record):
+            return {"B6": "energy", "D": "module D"}.get(
+                record.get("module"), "material"
+            )
+
+        for module, claimed in (
+            ("material", material),
+            ("energy", operational),
+            ("module D", module_d),
+        ):
+            selected = [r["gwp_kgco2e"] for r in records if part(r) == module]
             if selected and claimed is not None:
                 expected = finite_sum(selected)
                 if expected is None or not same_total(claimed, expected):
@@ -152,6 +174,8 @@ class LCAResult:
                 json.dumps(assessment, sort_keys=True, allow_nan=False),
             ),
             ("_contribution_count", len(records)),
+            ("module_d_gwp_kgco2e", module_d),
+            ("module_d_requirements", module_d_requirements),
         ):
             object.__setattr__(self, name, value)
 
@@ -207,6 +231,14 @@ class LCAResult:
             "contributions": self.contributions,
             "include_energy": self.include_energy,
             "assessment": self.assessment,
+            **(
+                {
+                    "module_d_gwp_kgco2e": self.module_d_gwp_kgco2e,
+                    "module_d_requirements": self.module_d_requirements,
+                }
+                if self.module_d_gwp_kgco2e is not None or self.module_d_requirements
+                else {}
+            ),
         }
 
     @classmethod

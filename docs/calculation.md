@@ -72,6 +72,19 @@ in the step that removes them; stored carbon is not credited over time. A zero
 in the record is a known zero. A product with only an external declaration, or
 no climate record, is a gap, never a zero.
 
+Module D (reuse and recycling credits) is opt-in: add `"D"` to
+`material_modules` and give the removed materials a `D` factor, usually
+negative, per the same unit as their C factors. It counts the benefits and loads
+beyond the system boundary of what a step removes (EN 15978, EN 15804), and it
+is reported on its own: `module_d_kgco2e` on each renovation step and in
+`RenovationResult.table()`, `module_d_gwp_kgco2e` on `LCAResult`, and
+`module_d_kgco2e` on `EndOfLifeResult` for what is still in place. It is never
+added to the material, combined or end-of-life totals, and a missing D factor
+leaves only the D value unknown (listed in `module_d_requirements`), not the
+A–C result. Replacements (B4) count no module D. Boverket's database has no
+module D values and Data ships none yet, so the factors are the user's own,
+from EPDs that declare module D.
+
 With `include_replacements=True`, renovation work still present in a state is
 replaced `ceil(period / service life) − 1` times, at years L, 2L and so on (EN
 15978). Each replacement counts the selected installation (A) and removal (C)

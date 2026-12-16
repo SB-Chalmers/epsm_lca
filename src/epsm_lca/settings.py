@@ -19,7 +19,10 @@ from .profiles import FactorProfile, FactorTrajectory, factor_from_dict
 from .replacement import ServiceLife
 
 MATERIAL_MODULES = ("A1A3", "A4", "A5", "C1", "C2", "C3", "C4")
-SUPPORTED_MODULES = (*MATERIAL_MODULES, "A5.1")
+#: Module D, loads and benefits beyond the system boundary (EN 15978). It is opt-in
+#: and reported on its own, never added to the A to C totals.
+CREDIT_MODULES = ("D",)
+SUPPORTED_MODULES = (*MATERIAL_MODULES, "A5.1", *CREDIT_MODULES)
 ENERGY_BOUNDARY = "space_heating_and_fans"
 
 
@@ -41,7 +44,9 @@ class AssessmentSettings:
         Retain existing materials or also count original construction once.
     material_modules : tuple of str, optional
         A1A3 production, A4 transport, A5 installation and C1--C4 removal,
-        transport, treatment and disposal. All seven by default.
+        transport, treatment and disposal. All seven by default. Add ``"D"``
+        to report reuse and recycling credits of removed materials (module D)
+        on their own; they never enter the A to C totals.
     material_factors, carrier_factors : mapping, optional
         Sourced Data factors by material/module or energy carrier. A carrier
         factor is a constant B6 ``EnvironmentalFactor``, a ``FactorProfile``
@@ -167,7 +172,7 @@ class AssessmentSettings:
         modules = tuple(self.material_modules)
         if not modules or any(m not in SUPPORTED_MODULES for m in modules):
             raise ValueError(
-                "Select material modules from A1A3, A4, A5, A5.1, C1, C2, C3, C4"
+                "Select material modules from A1A3, A4, A5, A5.1, C1, C2, C3, C4, D"
             )
         if len(set(modules)) != len(modules):
             raise ValueError("Material modules must be unique")
