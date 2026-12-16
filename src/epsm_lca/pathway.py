@@ -39,7 +39,7 @@ def _module_groups(steps):
     groups = {"A": [], "C": []}
     for step in steps:
         for record in step["contributions"]:
-            if record.get("module") not in {"B4", "B6"}:
+            if record.get("module") not in {"B4", "B6", "D"}:
                 groups[record["module"][0]].append(record["gwp_kgco2e"])
     return finite_sum(groups["A"]), finite_sum(groups["C"])
 
