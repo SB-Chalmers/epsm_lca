@@ -28,6 +28,7 @@ import logging
 
 from ._version import __version__
 from .assessment import assess
+from .biogenic import BiogenicResult, assess_biogenic
 from .catalogue_check import CatalogueCheck, check_catalogue
 from .cost import CostSettings, RenovationCostResult, assess_renovation_cost
 from .end_of_life import EndOfLifeResult, assess_end_of_life
@@ -54,6 +55,7 @@ __all__ = [
     "assess_renovation_cost",
     "assess_pathway",
     "assess_end_of_life",
+    "assess_biogenic",
     "assess_indicators",
     "check_catalogue",
     "AssessmentSettings",
@@ -65,6 +67,7 @@ __all__ = [
     "RenovationCostResult",
     "PathwayResult",
     "EndOfLifeResult",
+    "BiogenicResult",
     "IndicatorResult",
     "CatalogueCheck",
     "__version__",

@@ -61,6 +61,18 @@ End of life of the building in place
 .. autoclass:: epsm_lca.EndOfLifeResult
    :members: complete, table, summary, to_dataframe, export
 
+Biogenic carbon, on its own line
+--------------------------------
+
+.. autofunction:: epsm_lca.assess_biogenic
+
+.. autoclass:: epsm_lca.BiogenicResult
+   :members: complete, table, summary, to_dataframe, export
+
+.. autofunction:: epsm_lca.biogenic.biogenic_contents
+
+.. autoclass:: epsm_lca.biogenic.BiogenicContent
+
 Indicators beyond climate
 -------------------------
 

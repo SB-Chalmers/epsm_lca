@@ -48,8 +48,8 @@ unknown physical window mass stays unknown.
 
 The bundled source provides GWP-GHG AR4 and A5.1 installation-waste data. A5.1 is
 kept separate from complete A5; selecting both is rejected to avoid overlapping
-coverage. Biogenic timing, final demolition and other environmental measures
-need separate future methods.
+coverage. Biogenic carbon is reported on its own (below); the timing of its
+uptake and storage, and other environmental measures, need separate methods.
 
 End-of-life factors (C1–C4) are read from Data per kg of removed material and
 keyed by the material's carbon record. A window's factors are converted to
@@ -60,6 +60,17 @@ that the material's own reference declares takes precedence.
 (`Building.end_of_life_quantities`) by its C1–C4 factors. Removed parts are not
 in that list, so a renovation result and this result together count each part
 once. The result is reported on its own and is not discounted or dated.
+
+`assess_biogenic` reports biogenic carbon apart from GWP-GHG. Its content per
+material is Boverket's `CalculatedBiogenicCarbon`, in kg of carbon per kg of
+product (the sawn timber record gives 0.43 kg C/kg and a storage of
+715 kg CO2/m³ at 455 kg/m³), converted to CO2 with the molar mass ratio 44/12
+as in EN 16449. Whole windows use the same kg/m² conversion as their
+production factors. Following EN 15804+A2, carbon in installed products is an
+uptake (negative) and carbon in removed products a release (positive), counted
+in the step that removes them; stored carbon is not credited over time. A zero
+in the record is a known zero. A product with only an external declaration, or
+no climate record, is a gap, never a zero.
 
 Module D (reuse and recycling credits) is opt-in: add `"D"` to
 `material_modules` and give the removed materials a `D` factor, usually

@@ -1,4 +1,11 @@
-# Unreleased (after 0.6.0)
+# 0.6.0 (unreleased)
+
+`assess_biogenic(building, catalogue=)` reports biogenic carbon on its own line,
+never added to the GWP-GHG totals: per step, the uptake of what is installed
+(negative) and the release of what is removed (positive), in kg CO2, from
+Boverket's biogenic carbon content times 44/12. `BiogenicResult` has the same
+`table()`, `summary()`, `export()` and `to_dataframe()` as the other results.
+(#47)
 
 Module D, reuse and recycling credits, can be reported beside the A to C totals
 (#48). Add `"D"` to `AssessmentSettings.material_modules` and give removed materials
@@ -7,8 +14,6 @@ a `D` factor. Renovation steps and `RenovationResult.table()` then have
 `module_d_kgco2e`. None of these is added to any total, and a missing D factor
 leaves only module D unknown. Saved results without module D are unchanged. See
 [How the calculation works](docs/calculation.md).
-
-# 0.6.0 (unreleased)
 
 `epsm_lca.impacts.assess_indicators` assesses EN 15804+A2 indicators beyond
 climate (ODP, AP, EP, POCP, ADP, WDP, primary energy use and others) on the same
