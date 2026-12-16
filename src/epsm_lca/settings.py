@@ -64,10 +64,11 @@ class AssessmentSettings:
     payback_with_replacements : bool, optional
         Count B4 in carbon payback: each replacement is carbon spent in its
         year, so payback is the time from which the energy savings have covered
-        the renovation and every replacement so far. Needs
-        ``include_replacements``. False by default, which keeps payback on the
-        initial renovation carbon only. Turn it on to report carbon payback on
-        the same basis as global cost in ``assess_renovation_cost``.
+        the renovation and every replacement so far. This is the same basis as
+        global cost in ``assess_renovation_cost``. Left out, it follows
+        ``include_replacements``: when replacements are counted in the total,
+        payback counts them too. False keeps payback on the initial renovation
+        carbon only. True needs ``include_replacements``.
     service_lives : mapping of str to ServiceLife, optional
         Sourced service lives by catalogue candidate ID or measure ID.
     existing : ExistingComponents, optional
@@ -118,7 +119,7 @@ class AssessmentSettings:
     reference_area_basis: str | None = None
     include_replacements: bool = False
     service_lives: Mapping[str, ServiceLife] = field(default_factory=dict)
-    payback_with_replacements: bool = False
+    payback_with_replacements: bool | None = None
     start_year: int | None = None
     stage_years: tuple[int, ...] = ()
     existing: ExistingComponents | None = None
@@ -133,6 +134,12 @@ class AssessmentSettings:
         object.__setattr__(
             self, "stage_years", calendar_years(self.stage_years, "stage_years")
         )
+        if self.payback_with_replacements is None and isinstance(
+            self.include_replacements, bool
+        ):
+            object.__setattr__(
+                self, "payback_with_replacements", self.include_replacements
+            )
         for name in ("include_replacements", "payback_with_replacements"):
             if not isinstance(getattr(self, name), bool):
                 raise ValueError(f"{name} must be True or False")

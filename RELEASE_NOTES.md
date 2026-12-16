@@ -1,5 +1,14 @@
 # 0.6.0 (unreleased)
 
+**Changed result.** Carbon payback counts replacements whenever the total does:
+`payback_with_replacements` now follows `include_replacements` when it is left
+out. Each replacement is carbon spent in its year, net of what the baseline
+would have replaced anyway, and payback is the time from which the energy
+savings have covered the renovation and every replacement so far. Payback gets
+longer for work that is replaced within the period, and can become `None`.
+Totals do not change. Pass `payback_with_replacements=False` for the old rule.
+Saved settings keep the choice they were saved with. (#133)
+
 `epsm_lca.use_stage.assess_use_stage` counts B1 in-use emissions, B2 maintenance,
 B3 repair and B5 refurbishment from sourced declarations per renovation measure
 (carbon and cost per quantity driver, yearly or every N years, while the measure is in
