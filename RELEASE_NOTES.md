@@ -9,6 +9,13 @@ longer for work that is replaced within the period, and can become `None`.
 Totals do not change. Pass `payback_with_replacements=False` for the old rule.
 Saved settings keep the choice they were saved with. (#133)
 
+`epsm_lca.use_stage.assess_use_stage` counts B1 in-use emissions, B2 maintenance,
+B3 repair and B5 refurbishment from sourced declarations per renovation measure
+(carbon and cost per quantity driver, yearly or every N years, while the measure is in
+place), and B7 water use per building state. It starts from epsm_data's sourced
+use-stage values (data#189), which callers can replace; undeclared measures are
+reported as missing. (#50, #51)
+
 The climate and cost arithmetic was checked against a recomputation that does
 not use this package: on the sample buildings every carbon and cost column
 agrees to rounding error. No code changed. The check runs in the `epsm`
