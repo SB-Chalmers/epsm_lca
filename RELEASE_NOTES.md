@@ -7,6 +7,12 @@ place), and B7 water use per building state. It starts from epsm_data's sourced
 use-stage values (data#189), which callers can replace; undeclared measures are
 reported as missing. (#50, #51)
 
+The climate and cost arithmetic was checked against a recomputation that does
+not use this package: on the sample buildings every carbon and cost column
+agrees to rounding error. No code changed. The check runs in the `epsm`
+repository's tests, and the [verification page](docs/verification.md) links to
+its description. (#131)
+
 `assess_biogenic(building, catalogue=)` reports biogenic carbon on its own line,
 never added to the GWP-GHG totals: per step, the uptake of what is installed
 (negative) and the release of what is removed (positive), in kg CO2, from
