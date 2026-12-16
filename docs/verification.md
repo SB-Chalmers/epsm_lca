@@ -13,6 +13,13 @@ do not establish.
   `scripts/run_examples.py`. Notebooks 6 and 7 run actual annual RC and
   EnergyPlus calculations rather than mocked energy outputs.
 - **API documentation**, built with Sphinx with warnings treated as errors.
+- **An independent recomputation**, kept in the `epsm` repository. It rebuilds
+  each renovation pathway's climate impact and life-cycle cost from Data's raw
+  source files without importing this package, and compares every carbon and
+  cost column of `epsm.evaluate()` with it on the sample buildings. The page
+  [How the climate and cost numbers were checked](https://github.com/SB-Chalmers/epsm/blob/dev/docs/lca-verification.md)
+  describes the check, a cross-check of the product stage against LCAx, and
+  what neither can show.
 
 ## Running the checks
 
