@@ -261,3 +261,68 @@ def plot_end_of_life(result, *, ax=None, show=False):
     if show:
         plt.show()
     return figure
+
+
+def plot_biogenic(result, *, ax=None, show=False):
+    """Return a figure of biogenic uptake and release per step, in kg CO2."""
+    try:
+        import matplotlib.pyplot as plt
+    except ImportError as error:
+        raise ImportError(
+            "Plotting requires: python -m pip install 'epsm_lca[plot]'"
+        ) from error
+
+    steps = result.steps
+    series = (
+        ("uptake_kgco2", "Uptake (installed)", "#009E73", -0.2),
+        ("release_kgco2", "Release (removed)", "#D55E00", 0.2),
+    )
+    with plt.rc_context(
+        {
+            "axes.facecolor": "white",
+            "figure.facecolor": "white",
+            "text.color": "#1F2937",
+            "axes.labelcolor": "#1F2937",
+            "grid.color": "#E5E7EB",
+            "font.family": "sans-serif",
+        }
+    ):
+        own_axis = ax is None
+        if own_axis:
+            figure, ax = plt.subplots(figsize=(max(6, 1.2 * len(steps) + 3), 4.5))
+        else:
+            figure = ax.figure
+        for key, label, colour, offset in series:
+            known = [(i, s[key]) for i, s in enumerate(steps) if s[key] is not None]
+            ax.bar(
+                [i + offset for i, _ in known],
+                [v for _, v in known],
+                0.4,
+                color=colour,
+                label=label,
+            )
+            for i, step in enumerate(steps):
+                if step[key] is None:
+                    ax.annotate(
+                        "Missing",
+                        (i + offset, 0),
+                        ha="center",
+                        va="bottom",
+                        rotation=90,
+                    )
+        ax.axhline(0, color="#1F2937", linewidth=0.8)
+        ax.set_xticks(range(len(steps)), [str(s["step"]) for s in steps])
+        ax.set_xlabel("Step (0 is the original building)")
+        ax.set_ylabel("Biogenic carbon (kg CO2), not part of GWP-GHG")
+        title = "Biogenic carbon by step"
+        if not result.complete:
+            title += f" (incomplete, {len(result.requirements)} gaps)"
+        ax.set_title(title)
+        ax.legend(frameon=False)
+        ax.grid(axis="y")
+        ax.set_axisbelow(True)
+        if own_axis:
+            figure.tight_layout()
+    if show:
+        plt.show()
+    return figure

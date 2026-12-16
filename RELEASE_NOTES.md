@@ -7,6 +7,27 @@ place), and B7 water use per building state. It starts from epsm_data's sourced
 use-stage values (data#189), which callers can replace; undeclared measures are
 reported as missing. (#50, #51)
 
+`assess_biogenic(building, catalogue=)` reports biogenic carbon on its own line,
+never added to the GWP-GHG totals: per step, the uptake of what is installed
+(negative) and the release of what is removed (positive), in kg CO2, from
+Boverket's biogenic carbon content times 44/12. `BiogenicResult` has the same
+`table()`, `summary()`, `export()` and `to_dataframe()` as the other results.
+(#47)
+
+Module D, reuse and recycling credits, can be reported beside the A to C totals
+(#48). Add `"D"` to `AssessmentSettings.material_modules` and give removed materials
+a `D` factor. Renovation steps and `RenovationResult.table()` then have
+`module_d_kgco2e`, `LCAResult` has `module_d_gwp_kgco2e` and `EndOfLifeResult` has
+`module_d_kgco2e`. None of these is added to any total, and a missing D factor
+leaves only module D unknown. Saved results without module D are unchanged. See
+[How the calculation works](docs/calculation.md).
+
+`epsm_lca.impacts.assess_indicators` assesses EN 15804+A2 indicators beyond
+climate (ODP, AP, EP, POCP, ADP, WDP, primary energy use and others) on the same
+steps as the climate result. Factors come from the EPD values Data saves on this
+machine, or are passed in. Materials and carriers whose source gives climate values
+only, such as Boverket's, are reported as missing, never as zero. (#49)
+
 `CostSettings` prints as one short line: how many estimates and carrier prices it
 holds, the currency, the period and the discount rate, and the next step. It used
 to print every estimate. (#113)

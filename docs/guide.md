@@ -111,7 +111,8 @@ kg/m² conversion. Their unknown physical mass remains unknown.
 Boverket's **A5.1 covers installation waste**, not the entire A5 stage. This helper
 therefore selects A1A3, A4, A5.1 and C1–C4; it does not silently claim complete A5
 coverage. The source, chosen production column and conversion remain recorded.
-The bundled GWP-GHG AR4 values are used as supplied; biogenic timing is not added.
+The bundled GWP-GHG AR4 values are used as supplied, without biogenic carbon;
+`assess_biogenic` reports that on its own line (see below).
 A product declaration that gives construction (A5) as one number is counted in
 full where A5.1 is asked, and its source says so.
 
@@ -452,6 +453,28 @@ without factors, such as the building's existing heating equipment, leaves
 `total_kgco2e` as None; `known_kgco2e` and the covered share of the mass show
 how much was counted.
 
+## Biogenic carbon, on its own line
+
+The GWP-GHG values above leave out the carbon that wood and other bio-based
+products hold, as Boverket's do. `assess_biogenic` reports it separately and
+never adds it to a climate total:
+
+```python
+from epsm_lca import assess_biogenic
+
+bio = assess_biogenic(renovated, catalogue=catalogue)
+bio.table()      # per step: uptake_kgco2 (negative), release_kgco2, net_kgco2
+bio.summary()    # path totals, and in_place_kgco2: what the building still holds
+```
+
+Step 0 counts the original building as installed, so its uptake is the carbon
+stored in it. Each renovation step takes up the carbon of what it installs and
+releases that of what it removes. The values are kg of CO2, from Boverket's
+biogenic carbon content (kg of carbon per kg of product) times 44/12. A part
+without a value, such as equipment with no climate record or a product with an
+external declaration, leaves that step's value as None and is named in
+`missing`.
+
 ## What the catalogue lacks
 
 Every result names what its own rows are missing. To see every gap in a
@@ -653,6 +676,33 @@ in its factor swings the saving by 1,500 kg, while the materials together carry
 −500 kg and swing it by 125 kg. Use `target="total"` for each state's total.
 Incomplete steps are left out, because a ranking over partial contributions
 would be wrong.
+
+## Indicators beyond climate (EN 15804+A2)
+
+`epsm_lca.impacts.assess_indicators` assesses other EN 15804+A2 indicators, such as
+ODP, AP, EP, POCP, ADP, WDP and primary energy use (PENRT, PERT), on the same steps,
+period, modules and replacements as the climate result. Only the factors change.
+
+```python
+from epsm_lca.impacts import assess_indicators
+
+others = assess_indicators(renovated, settings, ["AP", "PENRT"])
+others.table()          # one row per indicator and step, with its unit
+others.result("AP")     # the full RenovationResult for AP
+```
+
+The factors come from the EPD values saved on this machine with
+`epsm-catalogue --epd-fetch`, which keeps every indicator the EPD's dataset names
+(see Data's *sources* page). Boverket's database and the energy carrier factors give
+climate values only. So a material or carrier without a value for an indicator is
+listed in the step's requirements and the indicator stays incomplete; it is never
+counted as zero. Pass `factors={"AP": {material_id: {module: EnvironmentalFactor}}}`
+to supply values yourself, `carrier_factors={"AP": {carrier: EnvironmentalFactor}}`
+for energy use, or settings with `include_energy=False` to assess materials only.
+Each indicator's `RenovationResult` keeps the climate field names
+(`material_kgco2e`, ...), but its values are in the indicator's unit;
+`table()` gives them under neutral names (`material`, `energy`, `total`) with the
+unit beside them.
 
 ## Missing inputs, saving and plotting
 

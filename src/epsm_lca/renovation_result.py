@@ -77,6 +77,11 @@ class StageResult:
     requirements_by_part : dict
         The same requirements grouped by what they hold up: ``materials``,
         ``energy``, ``replacements`` or ``existing_components``.
+    module_d_kgco2e : float or None
+        Module D (reuse and recycling beyond the system boundary) of what this
+        step removes, when ``"D"`` is selected. Never part of any total.
+    module_d_requirements : tuple of str
+        What module D lacks; these never make the step incomplete.
 
     Notes
     -----
@@ -123,6 +128,8 @@ class StageResult:
         year=None,
         offset_years=0.0,
         requirements_by_part=None,
+        module_d_kgco2e=None,
+        module_d_requirements=(),
     ):
         from epsm_core import BuildingSnapshot
 
@@ -145,6 +152,10 @@ class StageResult:
         total = optional_number(total_kgco2e, "total climate impact")
         replacement = optional_number(replacement_kgco2e, "replacement impact")
         savings = optional_number(savings_kgco2e, "climate savings")
+        module_d = optional_number(module_d_kgco2e, "module D impact")
+        if isinstance(module_d_requirements, str):
+            raise ValueError("module_d_requirements must be a sequence of explanations")
+        module_d_requirements = [str(r) for r in module_d_requirements]
         LCAResult(  # B4 belongs to the material side of the combined total.
             status,
             cumulative
@@ -162,9 +173,15 @@ class StageResult:
             number(r.get("gwp_kgco2e"), "contribution impact")
 
         def part(record):
-            return record.get("module") if record.get("module") in {"B4", "B6"} else "A"
+            module = record.get("module")
+            return module if module in {"B4", "B6", "D"} else "A"
 
-        for kind, claimed in (("A", material), ("B4", replacement), ("B6", operating)):
+        for kind, claimed in (
+            ("A", material),
+            ("B4", replacement),
+            ("B6", operating),
+            ("D", module_d),
+        ):
             values = [r["gwp_kgco2e"] for r in records if part(r) == kind]
             if values and claimed is not None:
                 expected = finite_sum(values)
@@ -204,6 +221,11 @@ class StageResult:
             offset_years=offset,
             requirements_by_part=by_part,
         )
+        if module_d is not None or module_d_requirements:
+            # Only steps that assessed module D carry it; older saves stay as they were.
+            data.update(
+                module_d_kgco2e=module_d, module_d_requirements=module_d_requirements
+            )
         object.__setattr__(
             self, "_json", json.dumps(data, sort_keys=True, allow_nan=False)
         )
@@ -226,6 +248,8 @@ class StageResult:
             )
         }
         summary.update(added_count=len(added), removed_count=len(removed))
+        if "module_d_kgco2e" in data:
+            summary["module_d_kgco2e"] = module_d
         summary["diagnostic_codes"] = codes
         object.__setattr__(
             self, "_summary_json", json.dumps(summary, sort_keys=True, allow_nan=False)
@@ -527,6 +551,8 @@ class RenovationResult(TableMethods):
         Each row also has its renovation carbon, carbon payback in years and,
         with a reference area, totals per m² and per m² and year. These are
         derived from the row and the baseline; unknown inputs give None.
+        When module D was selected, each row also has ``module_d_kgco2e``,
+        reported beside the totals and never added to them.
         """
         data = self.to_dict()
         return [
@@ -547,6 +573,11 @@ class RenovationResult(TableMethods):
                     )
                 },
                 **indicators(row, data),
+                **(
+                    {"module_d_kgco2e": row["module_d_kgco2e"]}
+                    if "module_d_kgco2e" in row
+                    else {}
+                ),
             }
             for row in (data["baseline"], *data["stages"])
         ]

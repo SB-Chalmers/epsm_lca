@@ -11,7 +11,7 @@ from epsm_core import Building
 
 from ._tables import TableMethods
 from ._validation import finite_sum
-from .assessment import material_impact
+from .assessment import material_impact, module_d_impact
 from .settings import AssessmentSettings
 
 MODULES = ("C1", "C2", "C3", "C4")
@@ -39,6 +39,12 @@ class EndOfLifeResult(TableMethods):
         One record per occurrence and module.
     mass_kg, covered_mass_kg : float
         Known mass in place and the part of it that has all four factors.
+    module_d_kgco2e : float or None
+        Module D (reuse and recycling beyond the system boundary) of what is in
+        place, when the settings select ``"D"``. Never part of the C1 to C4
+        totals; None when not selected or a factor is missing.
+    module_d_requirements, module_d_contributions : tuple
+        What module D lacks, and its records, kept apart from C1 to C4.
 
     Examples
     --------
@@ -54,6 +60,9 @@ class EndOfLifeResult(TableMethods):
     mass_kg: float
     covered_mass_kg: float
     after_stage: int | None = None
+    module_d_kgco2e: float | None = None
+    module_d_requirements: tuple[str, ...] = ()
+    module_d_contributions: tuple[dict, ...] = ()
 
     @property
     def complete(self):
@@ -113,6 +122,11 @@ class EndOfLifeResult(TableMethods):
             if not self.mass_kg
             else self.covered_mass_kg / self.mass_kg,
             "requirements": len(self.requirements),
+            **(
+                {"module_d_kgco2e": self.module_d_kgco2e}
+                if self.module_d_kgco2e is not None or self.module_d_requirements
+                else {}
+            ),
         }
 
     def plot(self, *, ax=None, show=False):
@@ -183,6 +197,7 @@ def assess_end_of_life(building, settings, *, after_stage=None):
         or 0.0
         for module in MODULES
     }
+    module_d, module_d_gaps, module_d_records = module_d_impact(rows, settings)
     lacking = {r.split(": ", 1)[0] for r in requirements}
     masses = [(r.material_id, r.mass_kg) for r in rows if r.mass_kg is not None]
     return EndOfLifeResult(
@@ -196,4 +211,7 @@ def assess_end_of_life(building, settings, *, after_stage=None):
             mass for identity, mass in masses if identity not in lacking
         ),
         after_stage=after_stage,
+        module_d_kgco2e=module_d,
+        module_d_requirements=tuple(dict.fromkeys(module_d_gaps)),
+        module_d_contributions=tuple(module_d_records),
     )

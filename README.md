@@ -54,8 +54,7 @@ package bundles no source data.
 
 ## Install
 
-Until the package is on PyPI, install from source. Access to the EPSM dependency
-repositories is required.
+Until the package is on PyPI, install from source.
 
 ```sh
 git clone https://github.com/SB-Chalmers/epsm_lca.git
