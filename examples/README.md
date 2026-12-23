@@ -51,10 +51,9 @@ Advanced products with Boverket factors. The electricity/district-heating climat
 factors and window-removal factors are clearly labelled assumptions.
 
 Install the `integration` and `examples` extras as well, with EPSM and RC from the
-same supported combination. The helper runs RC's default
-ISO 52016-1 model (RC 0.12.0) and explicitly selects `sensible_only_unlimited_supply` airflow and
-`conductance_multiplier` ground treatment. These are modelling assumptions. Their bundled Gothenburg EPW supplies the
-weather; no service or EnergyPlus installation is needed for the RC route.
+same supported combination. The helper runs RC with
+its default settings, the ISO 52016-1 model with ISO 13370 ground. These are modelling
+assumptions. RC's bundled Gothenburg EPW supplies the weather; no service or EnergyPlus installation is needed for the RC route.
 Run all six notebooks with `python scripts/run_examples.py --integration`.
 
 The same case is available as a script:
