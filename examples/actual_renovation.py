@@ -120,14 +120,7 @@ def run_case(*, output, engine="epsm_rc", weather_path=None, energyplus_exe=None
     directory = Path(output).resolve() / f"run-{stamp}-{uuid4().hex[:8]}"
     directory.mkdir(parents=True, exist_ok=False)
     energy_options = {}
-    if engine == "epsm_rc":
-        from epsm_rc import RCSettings
-
-        energy_options["settings"] = RCSettings(
-            airflow_policy="sensible_only_unlimited_supply",
-            ground_policy="conductance_multiplier",
-        )
-    elif engine == "energyplus" and energyplus_exe is not None:
+    if engine == "energyplus" and energyplus_exe is not None:
         energy_options["energyplus"] = str(energyplus_exe)
     annual, evaluations = {}, []
     for step, core_building in enumerate((baseline, one, two)):
