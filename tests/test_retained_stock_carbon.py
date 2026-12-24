@@ -22,6 +22,8 @@ def _building():
     payload = Catalogue.load().to_dict()
     for mid in STOCK:
         payload["materials"][mid].pop("boverket_id", None)
+        # Data 0.10 gives two of them open ÖKOBAUDAT factors; this test needs them unmapped.
+        payload["materials"][mid].pop("carbon_ref", None)
         payload["materials"][mid]["carbon_assessment"] = {
             "status": "retained_existing_unmapped",
             "reason": "Retained original stock.",
